@@ -1,0 +1,11 @@
+Model Information:
+* title:	Right Foot - CT Scan Surface Export
+* source:	https://sketchfab.com/3d-models/right-foot-ct-scan-surface-export-4511bb1bcce746ae8473f6f47c97d545
+* author:	nate_siddle (https://sketchfab.com/nate_sid)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Right Foot - CT Scan Surface Export" (https://sketchfab.com/3d-models/right-foot-ct-scan-surface-export-4511bb1bcce746ae8473f6f47c97d545) by nate_siddle (https://sketchfab.com/nate_sid) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
