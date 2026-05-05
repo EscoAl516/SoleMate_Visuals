@@ -9,6 +9,7 @@
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <style>
     :root {
       --bg:         #080810;
@@ -125,6 +126,367 @@
       transition: background 0.2s, box-shadow 0.2s;
     }
     #disconnect-btn:hover { background: rgba(255,95,95,0.12); box-shadow: 0 0 18px rgba(255,95,95,0.2); }
+
+    /* ── Analyze button ──────────────────────────────────────────── */
+    #analyze-btn {
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 500;
+      letter-spacing: 2px;
+      padding: 8px 16px;
+      background: transparent;
+      color: var(--green);
+      border: 1px solid var(--green);
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background 0.2s, box-shadow 0.2s;
+    }
+    #analyze-btn:hover { background: rgba(76,217,160,0.12); box-shadow: 0 0 18px rgba(76,217,160,0.25); }
+
+    /* ── Demo button ─────────────────────────────────────────────── */
+    #demo-btn {
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 500;
+      letter-spacing: 2px;
+      padding: 8px 16px;
+      background: transparent;
+      color: var(--purple);
+      border: 1px dashed var(--purple);
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background 0.2s, box-shadow 0.2s;
+    }
+    #demo-btn:hover { background: rgba(167,139,250,0.12); box-shadow: 0 0 18px rgba(167,139,250,0.25); }
+    #demo-btn:disabled { opacity: 0.5; cursor: wait; }
+
+    /* ── Analysis window selector ───────────────────────────────── */
+    .window-selector {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 6px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+    .window-label {
+      font-size: 0.65rem;
+      letter-spacing: 1.5px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-right: 4px;
+    }
+    .window-btn {
+      font-family: inherit;
+      font-size: 0.7rem;
+      font-weight: 500;
+      letter-spacing: 1px;
+      padding: 4px 10px;
+      background: transparent;
+      color: var(--text-dim);
+      border: 1px solid transparent;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .window-btn:hover { color: var(--text-main); background: rgba(255,255,255,0.04); }
+    .window-btn.active {
+      background: rgba(79,163,224,0.15);
+      color: var(--blue);
+      border-color: rgba(79,163,224,0.4);
+    }
+
+    /* In-modal window selector layout */
+    .modal-window-selector {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      background: rgba(79, 163, 224, 0.04);
+      border: 1px solid rgba(79, 163, 224, 0.18);
+      border-radius: 8px;
+      margin-bottom: 16px;
+    }
+    .modal-window-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      color: var(--blue);
+      text-transform: uppercase;
+    }
+    .modal-window-buttons {
+      display: flex;
+      gap: 4px;
+    }
+
+    /* ── Modal overlay ───────────────────────────────────────────── */
+    #modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 8, 16, 0.85);
+      backdrop-filter: blur(6px);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+    #modal-backdrop.visible { display: flex; }
+
+    #modal {
+      width: min(820px, 94vw);
+      max-height: 86vh;
+      overflow-y: auto;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 0 60px rgba(167,139,250,0.18);
+      padding: 28px 32px;
+      font-family: 'Space Grotesk', sans-serif;
+      color: var(--text-main);
+    }
+    #modal h2 {
+      font-size: 1rem;
+      letter-spacing: 6px;
+      color: var(--purple);
+      margin-bottom: 4px;
+    }
+    #modal .modal-sub {
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      letter-spacing: 1px;
+      margin-bottom: 20px;
+    }
+    #modal .modal-section {
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+      margin-top: 16px;
+    }
+    #modal .modal-section-title {
+      font-size: 0.7rem;
+      letter-spacing: 3px;
+      color: var(--text-dim);
+      margin-bottom: 10px;
+      text-transform: uppercase;
+    }
+    #modal .stat-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      font-size: 0.85rem;
+    }
+    #modal .stat-label { color: var(--text-dim); }
+    #modal .stat-value { color: var(--text-main); font-weight: 500; }
+
+    .verdict {
+      padding: 0;
+      border-radius: 8px;
+      margin: 10px 0;
+      font-size: 0.82rem;
+      overflow: hidden;
+    }
+    .verdict.normal       { background: rgba(76,217,160,0.08);  border: 1px solid rgba(76,217,160,0.30); }
+    .verdict.mild         { background: rgba(246,160,74,0.08);  border: 1px solid rgba(246,160,74,0.30); }
+    .verdict.significant  { background: rgba(255,95,95,0.08);   border: 1px solid rgba(255,95,95,0.30);  }
+
+    /* Hide the default disclosure triangle on the summary (we use our own chevron) */
+    .verdict summary { list-style: none; cursor: pointer; }
+    .verdict summary::-webkit-details-marker { display: none; }
+
+    .verdict-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      gap: 12px;
+      transition: background 0.15s;
+    }
+    .verdict-header:hover { background: rgba(255,255,255,0.02); }
+
+    .verdict-header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .verdict-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      color: var(--text-main);
+    }
+    .verdict-status {
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+    .verdict.normal      .verdict-status { color: var(--green);  background: rgba(76,217,160,0.15); }
+    .verdict.mild        .verdict-status { color: var(--orange); background: rgba(246,160,74,0.15); }
+    .verdict.significant .verdict-status { color: var(--red);    background: rgba(255,95,95,0.18);  }
+
+    .verdict-chevron {
+      color: var(--text-dim);
+      font-size: 0.85rem;
+      transition: transform 0.2s;
+      display: inline-block;
+    }
+    .verdict[open] .verdict-chevron { transform: rotate(180deg); }
+
+    .verdict-body {
+      padding: 0 16px 14px;
+      border-top: 1px solid rgba(255,255,255,0.04);
+      padding-top: 12px;
+    }
+
+    .verdict-what {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      letter-spacing: 0.5px;
+      font-style: italic;
+      margin-bottom: 10px;
+      line-height: 1.5;
+    }
+    .verdict-row {
+      margin-top: 8px;
+      line-height: 1.55;
+    }
+    .verdict-row-label {
+      font-size: 0.65rem;
+      font-weight: 600;
+      letter-spacing: 2px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 2px;
+      display: block;
+    }
+    .verdict-row-text {
+      color: var(--text-main);
+      font-size: 0.82rem;
+      line-height: 1.6;
+      white-space: pre-wrap;   /* preserves newlines for bullet lists in advice */
+    }
+    .verdict-row-text em {
+      color: var(--text-dim);
+      font-style: italic;
+    }
+    .verdict-row-text strong {
+      color: var(--text-main);
+      font-weight: 600;
+    }
+
+    /* Plain-English help text above each chart */
+    .chart-help {
+      font-size: 0.78rem;
+      color: var(--text-dim);
+      line-height: 1.5;
+      margin-bottom: 12px;
+      padding: 8px 12px;
+      background: rgba(255,255,255,0.02);
+      border-left: 2px solid var(--blue);
+      border-radius: 0 6px 6px 0;
+    }
+    .chart-help strong { color: var(--text-main); font-weight: 500; }
+
+    /* Summary banner at top of modal */
+    .modal-summary {
+      padding: 14px 16px;
+      background: rgba(79,163,224,0.08);
+      border: 1px solid rgba(79,163,224,0.25);
+      border-radius: 8px;
+      margin-bottom: 18px;
+      font-size: 0.85rem;
+      line-height: 1.55;
+      color: var(--text-main);
+    }
+    .modal-summary-title {
+      font-size: 0.65rem;
+      font-weight: 600;
+      letter-spacing: 2px;
+      color: var(--blue);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .modal-disclaimer {
+      margin-top: 24px;
+      padding: 12px 14px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 6px;
+      font-size: 0.72rem;
+      line-height: 1.55;
+      color: var(--text-dim);
+    }
+    .modal-disclaimer strong { color: var(--text-main); font-weight: 500; }
+
+    /* ── Headline tiles row (peak impact, cadence, etc.) ──────── */
+    .headline-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin: 18px 0 22px;
+    }
+    .headline-tile {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 8px;
+      text-align: center;
+    }
+    .headline-value {
+      font-size: 1.5rem;
+      font-weight: 600;
+      color: var(--text-main);
+      line-height: 1.1;
+      margin-bottom: 4px;
+    }
+    .headline-unit {
+      font-size: 0.8rem;
+      color: var(--text-dim);
+      font-weight: 400;
+      margin-left: 1px;
+    }
+    .headline-label {
+      font-size: 0.62rem;
+      letter-spacing: 1.5px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    #modal .modal-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: flex-end;
+      margin-top: 24px;
+    }
+    #modal .modal-actions button {
+      font-family: inherit;
+      font-size: 0.72rem;
+      letter-spacing: 2px;
+      padding: 8px 16px;
+      background: transparent;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    #save-report-btn {
+      color: var(--blue);
+      border: 1px solid var(--blue);
+    }
+    #save-report-btn:hover { background: var(--blue-dim); }
+    #close-modal-btn {
+      color: var(--text-dim);
+      border: 1px solid var(--border);
+    }
+    #close-modal-btn:hover { background: rgba(255,255,255,0.04); }
+
+    .insufficient-data {
+      padding: 24px;
+      text-align: center;
+      color: var(--text-dim);
+      font-size: 0.85rem;
+    }
 
     #hud { display: flex; gap: 12px; margin-bottom: 14px; }
     .metric-tile {
@@ -301,6 +663,8 @@
     <div id="status"><span class="dot"></span><span id="status-text">NOT CONNECTED</span></div>
     <button id="connect-btn">CONNECT</button>
     <button id="disconnect-btn">DISCONNECT</button>
+    <button id="analyze-btn">ANALYZE</button>
+    <button id="demo-btn">DEMO</button>
   </div>
 
   <div id="hud">
@@ -364,6 +728,18 @@
     <span>No Pressure</span>
     <div id="grad-bar"></div>
     <span>Max Pressure</span>
+  </div>
+
+  <!-- Analysis modal -->
+  <div id="modal-backdrop">
+    <div id="modal" onclick="event.stopPropagation()">
+      <h2>⬡ ANALYSIS</h2>
+      <div id="modal-body"></div>
+      <div class="modal-actions">
+        <button id="save-report-btn">SAVE REPORT</button>
+        <button id="close-modal-btn">CLOSE</button>
+      </div>
+    </div>
   </div>
 
 <script>
@@ -761,6 +1137,9 @@
     const raw = { bigToe, ballInner, ballOuter, midfoot, heelMedial, heelLateral };
     for (const s of SENSORS) { s.v = raw[s.id] ?? 0; }
 
+    // Feed the analysis buffer so ANALYZE has data to work with
+    pushSample({ pitch, roll, aZ, bigToe, ballInner, ballOuter, midfoot, heelMedial, heelLateral });
+
     updateBalance(raw);
     updateZone(raw);
     updateSurface();
@@ -833,7 +1212,1259 @@
 
   document.getElementById('rotate-left').addEventListener('click',  () => { targetCamAngle -= Math.PI / 2; });
   document.getElementById('rotate-right').addEventListener('click', () => { targetCamAngle += Math.PI / 2; });
+
+  // ════════════════════════════════════════════════════════════════════════════
+  // IRREGULARITY ANALYSIS
+  // ════════════════════════════════════════════════════════════════════════════
+  // Rolling buffer of recent samples. We push every BLE packet in here and
+  // analyze the last N seconds when the user clicks ANALYZE.
+  const SAMPLE_BUFFER = [];
+  const BUFFER_MAX_SECONDS = 60 * 60;     // hold up to 60 minutes of session data
+  const SAMPLE_RATE_HZ     = 100;
+  const BUFFER_MAX_LENGTH  = BUFFER_MAX_SECONDS * SAMPLE_RATE_HZ;
+  const MIN_SAMPLES_NEEDED = 3 * SAMPLE_RATE_HZ;   // at least 3 seconds to analyze
+
+  // User-selectable analysis window. -1 means "use the full session."
+  let analysisWindowSeconds = 60;
+
+  function pushSample(sample) {
+    SAMPLE_BUFFER.push({ t: performance.now() / 1000, ...sample });
+    if (SAMPLE_BUFFER.length > BUFFER_MAX_LENGTH) {
+      SAMPLE_BUFFER.shift();
+    }
+  }
+
+  // ── Step segmentation ──────────────────────────────────────────────────────
+  // A heel strike happens when the heel pressure suddenly jumps from low to
+  // high. We detect rising edges past a threshold and use those as step
+  // boundaries.
+  const HEEL_STRIKE_THRESHOLD = 1500;
+  const HEEL_QUIET_THRESHOLD  = 400;
+
+  function detectSteps(samples) {
+    // Returns an array of {startIdx, endIdx} for each detected step
+    const steps = [];
+    let inStep = false;
+    let stepStart = 0;
+
+    for (let i = 1; i < samples.length; i++) {
+      const heelTotal = samples[i].heelMedial + samples[i].heelLateral;
+      const prevHeelTotal = samples[i-1].heelMedial + samples[i-1].heelLateral;
+
+      // Rising edge: heel just hit the ground
+      if (!inStep && prevHeelTotal < HEEL_QUIET_THRESHOLD && heelTotal > HEEL_STRIKE_THRESHOLD) {
+        if (steps.length > 0) {
+          steps[steps.length - 1].endIdx = i - 1;
+        }
+        steps.push({ startIdx: i, endIdx: samples.length - 1 });
+        stepStart = i;
+        inStep = true;
+      }
+      // Foot leaves ground (all sensors quiet) — wait for next strike
+      else if (inStep && heelTotal < HEEL_QUIET_THRESHOLD) {
+        const allQuiet = samples[i].bigToe + samples[i].ballInner + samples[i].ballOuter < 300;
+        if (allQuiet) inStep = false;
+      }
+    }
+    return steps;
+  }
+
+  // ── Statistics helpers ─────────────────────────────────────────────────────
+  function mean(arr) {
+    if (arr.length === 0) return 0;
+    return arr.reduce((s, v) => s + v, 0) / arr.length;
+  }
+  function stdev(arr) {
+    if (arr.length < 2) return 0;
+    const m = mean(arr);
+    return Math.sqrt(mean(arr.map(v => (v - m) ** 2)));
+  }
+  function coefficientOfVariation(arr) {
+    const m = mean(arr);
+    if (m === 0) return 0;
+    return stdev(arr) / m;
+  }
+
+  // ── The actual analysis ────────────────────────────────────────────────────
+  function analyzeBuffer() {
+    let recent;
+    if (analysisWindowSeconds === -1) {
+      // Full session
+      recent = SAMPLE_BUFFER.slice();
+    } else {
+      const now = performance.now() / 1000;
+      const cutoff = now - analysisWindowSeconds;
+      recent = SAMPLE_BUFFER.filter(s => s.t >= cutoff);
+    }
+
+    if (recent.length < MIN_SAMPLES_NEEDED) {
+      return { error: `Need at least ${MIN_SAMPLES_NEEDED / SAMPLE_RATE_HZ}s of data, but only have ${(recent.length / SAMPLE_RATE_HZ).toFixed(1)}s.` };
+    }
+
+    const steps = detectSteps(recent);
+
+    if (steps.length < 3) {
+      return { error: `Detected only ${steps.length} step(s). Need at least 3 to analyze. Try recording continuous activity and analyzing again.` };
+    }
+
+    // Per-step features
+    const stepDurations    = [];   // seconds between consecutive heel strikes
+    const contactTimes     = [];   // seconds the foot was on the ground (stance phase)
+    const peakImpacts      = [];   // peak vertical accel during heel strike, in g's
+    const loadingRates     = [];   // g per second — how fast impact builds
+    const peakHeels        = [];
+    const peakForefoots    = [];
+    const supinationIndex  = [];
+    const heelToForefoot   = [];
+    const stepStartTimes   = [];   // when each step started (for timeline)
+
+    for (let stepIdx = 0; stepIdx < steps.length; stepIdx++) {
+      const step  = steps[stepIdx];
+      const slice = recent.slice(step.startIdx, step.endIdx + 1);
+      if (slice.length < 10) continue;
+
+      const tStart = slice[0].t;
+      const tEnd   = slice[slice.length - 1].t;
+      stepDurations.push(tEnd - tStart);
+      stepStartTimes.push(tStart);
+
+      // ── Impact analysis (uses aZ, vertical acceleration) ─────────────────
+      // Peak impact = the maximum aZ during the stance phase (first ~60% of step)
+      const stancePortion = slice.slice(0, Math.floor(slice.length * 0.6));
+      const peakAz = Math.max(...stancePortion.map(s => s.aZ));
+      peakImpacts.push(peakAz);
+
+      // Loading rate = how fast impact rose from foot-strike to peak.
+      // Find the index where aZ first exceeds 1.5g (impact onset),
+      // then measure (peak - 1.0) / time_to_peak.
+      let onsetIdx = -1;
+      for (let i = 0; i < stancePortion.length; i++) {
+        if (stancePortion[i].aZ > 1.5) { onsetIdx = i; break; }
+      }
+      if (onsetIdx >= 0) {
+        const peakIdx = stancePortion.reduce((maxI, s, i) => s.aZ > stancePortion[maxI].aZ ? i : maxI, 0);
+        const timeToPeak = (peakIdx - onsetIdx) / SAMPLE_RATE_HZ;
+        if (timeToPeak > 0) {
+          loadingRates.push((peakAz - 1.0) / timeToPeak);
+        }
+      }
+
+      // ── Ground contact time ──────────────────────────────────────────────
+      // Time from heel strike until all sensors go quiet (foot lifts off)
+      const QUIET_THRESHOLD = 200;
+      let liftIdx = slice.length - 1;
+      for (let i = 1; i < slice.length; i++) {
+        const totalLoad = slice[i].bigToe + slice[i].ballInner + slice[i].ballOuter
+                        + slice[i].midfoot + slice[i].heelMedial + slice[i].heelLateral;
+        if (totalLoad < QUIET_THRESHOLD * 6) { liftIdx = i; break; }
+      }
+      contactTimes.push(liftIdx / SAMPLE_RATE_HZ);
+
+      // ── Per-region peaks (existing logic, kept for pronation analysis) ───
+      const heelMedialPeak  = Math.max(...slice.map(s => s.heelMedial));
+      const heelLateralPeak = Math.max(...slice.map(s => s.heelLateral));
+      const ballInnerPeak   = Math.max(...slice.map(s => s.ballInner));
+      const ballOuterPeak   = Math.max(...slice.map(s => s.ballOuter));
+      const bigToePeak      = Math.max(...slice.map(s => s.bigToe));
+
+      const heelTotal     = heelMedialPeak + heelLateralPeak;
+      const forefootTotal = ballInnerPeak + ballOuterPeak + bigToePeak;
+      const medialTotal   = heelMedialPeak + ballInnerPeak;
+      const lateralTotal  = heelLateralPeak + ballOuterPeak;
+
+      peakHeels.push(heelTotal);
+      peakForefoots.push(forefootTotal);
+      heelToForefoot.push(forefootTotal === 0 ? 0 : heelTotal / forefootTotal);
+
+      const lateralPlusMedial = lateralTotal + medialTotal;
+      if (lateralPlusMedial > 0) {
+        supinationIndex.push((lateralTotal - medialTotal) / lateralPlusMedial);
+      }
+    }
+
+    // Cadence: steps per minute
+    const totalDurationS = recent[recent.length - 1].t - recent[0].t;
+    const cadence = totalDurationS > 0 ? (steps.length / totalDurationS) * 60 : 0;
+
+    // High-impact event count (peak aZ > 3.0g is a "high-impact" landing)
+    const highImpactCount = peakImpacts.filter(p => p > 3.0).length;
+
+    // Foot strike pattern: based on heel-vs-forefoot ratio at impact
+    const avgHF = mean(heelToForefoot);
+    let footStrike;
+    if (avgHF > 1.5)      footStrike = 'Heel strike';
+    else if (avgHF < 0.7) footStrike = 'Forefoot strike';
+    else                  footStrike = 'Midfoot strike';
+
+    return {
+      sampleCount:     recent.length,
+      durationSeconds: totalDurationS,
+      stepCount:       steps.length,
+
+      // Impact metrics (Tier 1)
+      avgPeakImpact:    mean(peakImpacts),
+      maxPeakImpact:    Math.max(...peakImpacts),
+      highImpactCount,
+      avgLoadingRate:   mean(loadingRates),
+
+      // Form metrics (Tier 1)
+      cadence,
+      avgContactTime:   mean(contactTimes),
+      footStrike,
+
+      // Pronation / loading (kept from before)
+      avgStepDuration:  mean(stepDurations),
+      stepDurationCV:   coefficientOfVariation(stepDurations),
+      avgSupination:    mean(supinationIndex),
+      avgHeelPeak:      mean(peakHeels),
+      avgForefootPeak:  mean(peakForefoots),
+      avgHeelForefootRatio: avgHF,
+
+      // For the session timeline chart
+      _peakImpacts:    peakImpacts,
+      _stepStartTimes: stepStartTimes,
+      _contactTimes:   contactTimes,
+      _samples:        recent,
+      _steps:          steps,
+    };
+  }
+
+  // ── Verdicts: turn raw stats into "normal / mild / significant" labels ─────
+  function classify(value, mildThreshold, significantThreshold) {
+    const abs = Math.abs(value);
+    if (abs < mildThreshold)        return { level: 'normal',      label: 'Normal' };
+    if (abs < significantThreshold) return { level: 'mild',        label: 'Mild irregularity' };
+    return                                 { level: 'significant', label: 'Significant irregularity' };
+  }
+
+  function buildVerdicts(stats) {
+    const verdicts = [];
+
+    // ── Impact magnitude ─────────────────────────────────────────────────────
+    // Peak vertical impact in g's. >5g = high stress, >7g = significant injury risk.
+    const peak = stats.maxPeakImpact;
+    const avgImpact = stats.avgPeakImpact;
+    let impactLevel, impactObserved, impactMeaning, impactRisks;
+    if (peak > 7.0) {
+      impactLevel = { level: 'significant', label: 'High impact' };
+      impactObserved = `Peak impact reached <strong>${peak.toFixed(1)}g</strong>, about ${peak.toFixed(1)} times your body weight. Your average across all steps was ${avgImpact.toFixed(1)}g.`;
+      impactMeaning = `These forces are well above the typical running range of 1.5 to 3 times body weight. Sustained exposure at this level is a known injury risk.`;
+      impactRisks = `Repeated high-magnitude impacts are linked to stress fractures, shin splints, plantar fasciitis, achilles tendinitis, and increased ACL or meniscus loading.
+
+<strong>What to try:</strong>
+• <strong>Increase cadence:</strong> aim for 170 to 180 steps per minute. Higher cadence means shorter strides and lower peak impact.
+• <strong>Avoid overstriding:</strong> let your foot land closer to under your hips, not far out in front.
+• <strong>Strengthen calves and tibialis anterior</strong> with calf raises and toe raises. Stronger lower legs absorb impact better.
+• <strong>Check your shoes:</strong> worn cushioning loses its shock absorption. Most running shoes need replacement every 300 to 500 miles.`;
+    } else if (peak > 5.0) {
+      impactLevel = { level: 'mild', label: 'Elevated impact' };
+      impactObserved = `Peak impact reached <strong>${peak.toFixed(1)}g</strong>, with an average of ${avgImpact.toFixed(1)}g across all steps.`;
+      impactMeaning = `Your impact forces are above the typical running range. This often points to a heavy footstrike, hard landings, or running on rigid surfaces.`;
+      impactRisks = `Sustained over time, elevated impact can contribute to shin splints, knee pain, and stress fractures.
+
+<strong>What to try:</strong>
+• <strong>Slightly increase your cadence:</strong> same pace, just more steps. This is the simplest impact-reducer.
+• <strong>Pay attention to landing sound:</strong> aim for a quieter footstrike.
+• <strong>Check shoe wear:</strong> worn cushioning amplifies impact. Replace running shoes every 300 to 500 miles.
+• <strong>Mix in softer surfaces</strong> like tracks or treadmills instead of all hard pavement.`;
+    } else {
+      impactLevel = { level: 'normal', label: 'Within range' };
+      impactObserved = `Peak impact reached <strong>${peak.toFixed(1)}g</strong> with an average of ${avgImpact.toFixed(1)}g.`;
+      impactMeaning = `Your impact forces are within the typical range for healthy running and walking, between 1.5 and 3 times body weight.`;
+      impactRisks = `No injury risk detected at this level.`;
+    }
+    if (stats.highImpactCount > 0) {
+      impactObserved += ` ${stats.highImpactCount} step${stats.highImpactCount === 1 ? '' : 's'} exceeded the 3g high-impact threshold.`;
+    }
+    verdicts.push({
+      title: 'Impact Magnitude',
+      what: 'How hard your foot hits the ground each step, measured in g\'s, or multiples of body weight.',
+      observed: impactObserved,
+      meaning: impactMeaning,
+      risks:   impactRisks,
+      ...impactLevel,
+    });
+
+    // ── Loading rate ─────────────────────────────────────────────────────────
+    // How fast impact builds. High loading rate is one of the strongest predictors
+    // of running injury per the literature cited in the proposal.
+    const lr = stats.avgLoadingRate;
+    let lrLevel, lrObserved, lrMeaning, lrRisks;
+    if (lr > 80) {
+      lrLevel = { level: 'significant', label: 'Steep loading' };
+      lrObserved = `Impact built up at <strong>${lr.toFixed(0)} g per second</strong>, a very steep rise.`;
+      lrMeaning = `A steep loading rate means force on your foot grows extremely fast at impact, giving the body little time to absorb it. This is often called a hard heel strike.`;
+      lrRisks = `High loading rate is one of the strongest predictors of running-related injuries in research, especially tibial stress fractures, plantar fasciitis, and patellofemoral knee pain.
+
+<strong>What to try:</strong>
+• <strong>Land with a slightly bent knee:</strong> a flexed knee absorbs impact gradually. A locked, straight-leg landing transmits force directly to the bone.
+• <strong>Shorten your stride:</strong> let your foot land under your hips. Overstriding causes a sharp, abrupt loading spike.
+• <strong>Increase cadence to 170 to 180 SPM:</strong> faster turnover naturally produces softer landings.
+• <strong>Don't change everything at once:</strong> introduce form changes gradually over several weeks. Sudden changes can cause new injuries, especially calf strain.`;
+    } else if (lr > 50) {
+      lrLevel = { level: 'mild', label: 'Moderate loading' };
+      lrObserved = `Impact built up at <strong>${lr.toFixed(0)} g per second</strong>.`;
+      lrMeaning = `A moderately quick loading rate. Within range for casual running but on the higher end.`;
+      lrRisks = `Mild concern over long distances. Watch for any shin or knee discomfort that develops with this pattern.
+
+<strong>What to try:</strong>
+• <strong>Focus on quiet landings</strong> during easy runs. If you can hear a slap, you are loading hard.
+• <strong>Try a small forward lean</strong> from the ankles to shift weight distribution.
+• <strong>Aim for 170 to 180 SPM:</strong> nudge your cadence toward this range and see if the loading rate drops on your next analysis.`;
+    } else {
+      lrLevel = { level: 'normal', label: 'Smooth loading' };
+      lrObserved = `Impact built up smoothly at <strong>${lr.toFixed(0)} g per second</strong>.`;
+      lrMeaning = `A controlled, gradual loading rate. Your body has time to absorb force across joints and muscles.`;
+      lrRisks = `No injury risk detected at this level.`;
+    }
+    verdicts.push({
+      title: 'Loading Rate',
+      what: 'How fast impact force builds at heel strike.',
+      observed: lrObserved,
+      meaning: lrMeaning,
+      risks:   lrRisks,
+      ...lrLevel,
+    });
+
+    // ── Cadence ──────────────────────────────────────────────────────────────
+    // Sport science says ~170-180 SPM is ideal for running; lower can be fine for walking.
+    const cad = stats.cadence;
+    let cadLevel, cadObserved, cadMeaning, cadRisks;
+    if (cad < 80) {
+      cadLevel = { level: 'normal', label: 'Walking pace' };
+      cadObserved = `<strong>${cad.toFixed(0)} steps per minute</strong>, a typical walking pace.`;
+      cadMeaning = `Cadence in this range suggests walking, not running. Walking metrics are interpreted differently from running metrics.`;
+      cadRisks = `No injury risk detected at this level.`;
+    } else if (cad < 160) {
+      cadLevel = { level: 'mild', label: 'Low running cadence' };
+      cadObserved = `<strong>${cad.toFixed(0)} steps per minute</strong>, on the low side for running.`;
+      cadMeaning = `Lower cadence usually means longer strides and harder ground contact. Sport science research generally recommends 170 to 180 SPM for most runners.`;
+      cadRisks = `Low cadence has been associated with higher impact loads and increased risk of stress fractures, knee pain, and IT band issues.
+
+<strong>What to try:</strong>
+• <strong>Use a metronome or 175 to 180 BPM music</strong> and try to land in time with the beat. Spotify has running playlists organized by BPM.
+• <strong>Take shorter, quicker steps</strong> at the same pace. Don't try to run faster, just turn over your legs more often.
+• <strong>Build up gradually:</strong> increase your cadence by a few SPM each week. Going from 160 to 175 SPM overnight will cause calf strain.
+• <strong>Strengthen your calves</strong> ahead of time. They will work harder with shorter, faster steps.`;
+    } else if (cad < 190) {
+      cadLevel = { level: 'normal', label: 'Optimal range' };
+      cadObserved = `<strong>${cad.toFixed(0)} steps per minute</strong>, in the recommended range for running.`;
+      cadMeaning = `Most sports medicine research considers 170 to 190 SPM optimal for running. Quick, light steps tend to reduce impact.`;
+      cadRisks = `No injury risk detected at this level.`;
+    } else {
+      cadLevel = { level: 'mild', label: 'Very high cadence' };
+      cadObserved = `<strong>${cad.toFixed(0)} steps per minute</strong>, unusually high.`;
+      cadMeaning = `Very fast turnover. Common in sprinters and during fast intervals, but rare in steady running.`;
+      cadRisks = `Sustained very high cadence can cause calf tightness or achilles strain.
+
+<strong>What to try:</strong>
+• <strong>Stretch your calves</strong> after running. Hold each stretch 30 seconds, both with a bent knee and a straight leg.
+• <strong>Foam-roll the calves</strong> 2 to 3 times per week if they feel tight.
+• <strong>Watch for achilles tenderness</strong> in the morning. Sharp pain or stiffness when you first stand up is an early warning sign.
+• <strong>Build mileage gradually:</strong> the calves and achilles need time to adapt to repeated high-cadence work.`;
+    }
+    verdicts.push({
+      title: 'Cadence',
+      what: 'How many steps you take per minute.',
+      observed: cadObserved,
+      meaning: cadMeaning,
+      risks:   cadRisks,
+      ...cadLevel,
+    });
+
+    // ── Ground contact time ──────────────────────────────────────────────────
+    // Shorter contact = more efficient. Elite runners often <200 ms, casual ~250-300 ms.
+    const ct = stats.avgContactTime * 1000;   // convert to ms
+    let ctLevel, ctObserved, ctMeaning, ctRisks;
+    if (ct > 350) {
+      ctLevel = { level: 'mild', label: 'Long contact' };
+      ctObserved = `Foot was on the ground for an average of <strong>${ct.toFixed(0)} ms</strong> per step.`;
+      ctMeaning = `Long ground contact often correlates with heavy heel-striking and slower running economy.`;
+      ctRisks = `Extended ground contact time has been associated with higher injury rates in long-distance runners, including knee pain and shin splints.
+
+<strong>What to try:</strong>
+• <strong>Increase cadence to 170 to 180 SPM:</strong> the single biggest fix. Quicker steps automatically reduce contact time.
+• <strong>Think "light feet":</strong> imagine the ground is hot pavement and you want to spend as little time on it as possible.
+• <strong>Strengthen your glutes and hip flexors</strong> with bridges, lunges, and high-knees. Stronger hips help you pull your foot off the ground faster.
+• <strong>Add short strides or sprints</strong> to your routine once a week. Faster running naturally trains a quicker pull-off.`;
+    } else if (ct > 280) {
+      ctLevel = { level: 'normal', label: 'Normal contact' };
+      ctObserved = `Foot was on the ground for an average of <strong>${ct.toFixed(0)} ms</strong> per step.`;
+      ctMeaning = `Normal contact time for casual runners and walkers.`;
+      ctRisks = `No injury risk detected at this level.`;
+    } else {
+      ctLevel = { level: 'normal', label: 'Quick contact' };
+      ctObserved = `Foot was on the ground for an average of <strong>${ct.toFixed(0)} ms</strong> per step.`;
+      ctMeaning = `Short ground contact time. Common in efficient runners and at faster paces.`;
+      ctRisks = `Low injury risk associated with short contact time. Just be aware of calf and achilles workload, since they bear more of the load with this pattern.
+
+<strong>What to try:</strong>
+• <strong>Stretch your calves and achilles</strong> regularly. Hold a calf stretch 30 seconds with a straight knee and 30 seconds with a bent knee.
+• <strong>Foam-roll your calves</strong> after long runs to keep tissue mobile.
+• <strong>Strengthen the calves</strong> with eccentric heel drops, 3 sets of 15, to prevent achilles tendon issues.`;
+    }
+    verdicts.push({
+      title: 'Ground Contact Time',
+      what: 'How long your foot stays on the ground each step.',
+      observed: ctObserved,
+      meaning: ctMeaning,
+      risks:   ctRisks,
+      ...ctLevel,
+    });
+
+    // ── Pronation / supination (kept from before but condensed) ──────────────
+    const supVerdict = classify(stats.avgSupination, 0.10, 0.20);
+    const supVal = stats.avgSupination;
+    let supObserved, supMeaning, supRisks;
+    if (supVal > 0.20) {
+      supObserved = `Pressure leaned toward the <strong>outside</strong> of your foot, with the outer sensors carrying noticeably more load than the inner sensors.`;
+      supMeaning = `This is supination: the foot rolls outward during stance.`;
+      supRisks = `Long term, supination can contribute to ankle sprains, IT band pain, knee pain on the outer side, and stress fractures.
+
+<strong>What to try:</strong>
+• <strong>Use neutral or cushioned shoes:</strong> avoid stability shoes, which are designed for the opposite issue. Cushioned shoes like the Hoka Clifton, Nike Pegasus, or Brooks Glycerin work well for supinators.
+• <strong>Strengthen the muscles on the outside of your lower leg.</strong> Weak peroneal muscles are linked to chronic supination.
+• <strong>Practice ankle balance:</strong> single-leg stands on a pillow or balance pad for 30 seconds, 3 sets per leg.
+• <strong>See a podiatrist if persistent:</strong> custom orthotics can help redistribute pressure for chronic supinators.`;
+    } else if (supVal < -0.20) {
+      supObserved = `Pressure leaned toward the <strong>inside</strong> of your foot, with the inner sensors carrying noticeably more load than the outer sensors.`;
+      supMeaning = `This is overpronation: the foot rolls inward, common in low-arched feet.`;
+      supRisks = `Overpronation has been linked to shin splints, plantar fasciitis, knee pain on the inner side, and achilles tendinitis.
+
+<strong>What to try:</strong>
+• <strong>Use stability or motion-control running shoes:</strong> these have firmer foam on the inner side to reduce inward roll. Examples: Brooks Adrenaline GTS, Asics GT-2000, Saucony Tempus.
+• <strong>Strengthen your hips and glutes:</strong> weak glute medius muscles often cause overpronation as a compensation. Try side-lying leg raises, clamshells, and single-leg squats.
+• <strong>Consider over-the-counter arch supports</strong> like Superfeet Green or PowerStep Pinnacle as a starting point.
+• <strong>See a podiatrist if persistent:</strong> custom orthotics provide targeted arch support for moderate-to-severe overpronation.`;
+    } else {
+      supObserved = `Pressure stayed evenly balanced between the inner and outer sides of your foot.`;
+      supMeaning = `A neutral foot strike, the ideal pattern for absorbing impact.`;
+      supRisks = `No injury risk detected at this level.`;
+    }
+    verdicts.push({
+      title: 'Pronation / Supination',
+      what: 'Whether your foot rolls inward or outward during each step.',
+      observed: supObserved,
+      meaning: supMeaning,
+      risks:   supRisks,
+      ...supVerdict,
+    });
+
+    return verdicts;
+  }
+
+  // ════════════════════════════════════════════════════════════════════════════
+  // VISUALIZATIONS
+  // ════════════════════════════════════════════════════════════════════════════
+
+
+  // ── Session timeline chart ─────────────────────────────────────────────────
+  // Shows peak impact per step over the duration of the session, plus a
+  // smoothed cadence line. Lets users see fatigue patterns and form changes.
+  function renderSessionTimeline(stats) {
+    const W = 720, H = 280;
+    const PAD_LEFT = 50, PAD_RIGHT = 50, PAD_TOP = 30, PAD_BOTTOM = 40;
+    const plotW = W - PAD_LEFT - PAD_RIGHT;
+    const plotH = H - PAD_TOP - PAD_BOTTOM;
+
+    const impacts   = stats._peakImpacts;
+    const startTimes = stats._stepStartTimes;
+    if (impacts.length < 2) return '<div style="color: var(--text-dim);">Not enough steps to show a timeline.</div>';
+
+    const t0    = startTimes[0];
+    const tEnd  = startTimes[startTimes.length - 1];
+    const totalT = Math.max(tEnd - t0, 1);
+
+    // Y-scale: impact in g's, capped sensibly
+    const impactMax = Math.max(Math.ceil(Math.max(...impacts) + 0.5), 4);
+
+    // Compute a rolling cadence (steps per minute). Use a 20-second window and
+    // only sample points where the full window fits inside the recording.
+    // This avoids the spiky edge artifacts that happen near the start and end.
+    const cadenceWindow = 20;   // seconds — wider window = smoother line
+    const halfWindow    = cadenceWindow / 2;
+    const cadencePoints = [];
+    for (let i = 0; i < startTimes.length; i++) {
+      const t = startTimes[i];
+      // Only compute cadence for points where the full window fits in the data
+      if (t < t0 + halfWindow || t > tEnd - halfWindow) continue;
+      const windowStart = t - halfWindow;
+      const windowEnd   = t + halfWindow;
+      const stepsInWindow = startTimes.filter(st => st >= windowStart && st <= windowEnd).length;
+      const spm = (stepsInWindow / cadenceWindow) * 60;
+      cadencePoints.push({ t, spm });
+    }
+    // If the session is too short for any windowed point, fall back to overall cadence
+    if (cadencePoints.length === 0 && startTimes.length > 1) {
+      const overallSpm = (startTimes.length / totalT) * 60;
+      cadencePoints.push({ t: t0, spm: overallSpm }, { t: tEnd, spm: overallSpm });
+    }
+    // Cadence axis: adaptive range that zooms into the data so changes are visible.
+    // Find the actual min/max cadence in the session, pad with a margin, round to
+    // clean numbers. This way a steady run (175 SPM) and a fatigued run (175 -> 130 SPM)
+    // both fill the chart usefully instead of looking flat against a 0-220 range.
+    const cadenceVals = cadencePoints.map(p => p.spm).filter(v => v > 0);
+    let cadenceMin, cadenceMax;
+    if (cadenceVals.length > 0) {
+      const dataMin = Math.min(...cadenceVals);
+      const dataMax = Math.max(...cadenceVals);
+      const range   = Math.max(dataMax - dataMin, 30);   // at least a 30-SPM window
+      const pad     = range * 0.3;                        // 30% padding on each side
+      cadenceMin = Math.max(0,   Math.floor((dataMin - pad) / 10) * 10);
+      cadenceMax = Math.ceil((dataMax + pad) / 10) * 10;
+    } else {
+      cadenceMin = 100;
+      cadenceMax = 200;
+    }
+    const cadenceRange = cadenceMax - cadenceMin;
+
+    // Helpers
+    const xFor = t => PAD_LEFT + ((t - t0) / totalT) * plotW;
+    const yForImpact = imp => PAD_TOP + plotH - (imp / impactMax) * plotH;
+    const yForCadence = spm => PAD_TOP + plotH - ((spm - cadenceMin) / cadenceRange) * plotH;
+
+    // High-impact threshold line (3g)
+    const thresholdY = yForImpact(3.0);
+
+    // Impact dots (each step is one dot)
+    let impactDots = '';
+    for (let i = 0; i < impacts.length; i++) {
+      const x = xFor(startTimes[i]);
+      const y = yForImpact(impacts[i]);
+      const isHigh = impacts[i] > 3.0;
+      const color  = isHigh ? '#ff5f5f' : '#4fa3e0';
+      const r      = isHigh ? 3 : 2;
+      impactDots += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${color}" opacity="0.7" />`;
+    }
+
+    // Smooth cadence line
+    let cadencePath = '';
+    if (cadencePoints.length > 1) {
+      const pts = cadencePoints.map(p => [xFor(p.t), yForCadence(p.spm)]);
+      cadencePath = `M ${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)} `;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const p0 = pts[i - 1] || pts[i];
+        const p1 = pts[i];
+        const p2 = pts[i + 1];
+        const p3 = pts[i + 2] || pts[i + 1];
+        const cp1x = p1[0] + (p2[0] - p0[0]) / 6;
+        const cp1y = p1[1] + (p2[1] - p0[1]) / 6;
+        const cp2x = p2[0] - (p3[0] - p1[0]) / 6;
+        const cp2y = p2[1] - (p3[1] - p1[1]) / 6;
+        cadencePath += `C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2[0].toFixed(1)} ${p2[1].toFixed(1)} `;
+      }
+    }
+
+    // Y-ticks for impact (left axis)
+    let leftAxis = '';
+    for (let v = 0; v <= impactMax; v += 1) {
+      const y = yForImpact(v);
+      leftAxis += `<line x1="${PAD_LEFT}" y1="${y}" x2="${W - PAD_RIGHT}" y2="${y}"
+                         stroke="rgba(255,255,255,0.05)" stroke-width="1" />`;
+      leftAxis += `<text x="${PAD_LEFT - 8}" y="${y + 3}"
+                          fill="var(--text-muted)" font-size="10"
+                          font-family="Space Grotesk, sans-serif"
+                          text-anchor="end">${v}g</text>`;
+    }
+
+    // Y-ticks for cadence (right axis): show ticks at clean intervals across
+    // the adaptive range
+    let rightAxis = '';
+    const cadenceTickStep = cadenceRange > 100 ? 25 : (cadenceRange > 50 ? 10 : 5);
+    for (let v = Math.ceil(cadenceMin / cadenceTickStep) * cadenceTickStep; v <= cadenceMax; v += cadenceTickStep) {
+      const y = yForCadence(v);
+      rightAxis += `<text x="${W - PAD_RIGHT + 8}" y="${y + 3}"
+                          fill="var(--orange)" font-size="10" opacity="0.6"
+                          font-family="Space Grotesk, sans-serif"
+                          text-anchor="start">${v}</text>`;
+    }
+
+    // X-ticks (time)
+    let xAxis = '';
+    const tickCount = Math.min(8, Math.max(4, Math.floor(totalT / 30)));
+    for (let i = 0; i <= tickCount; i++) {
+      const tSec = (i / tickCount) * totalT;
+      const x = PAD_LEFT + (i / tickCount) * plotW;
+      const minutes = Math.floor(tSec / 60);
+      const seconds = Math.floor(tSec % 60);
+      const label   = totalT > 90
+        ? `${minutes}:${seconds.toString().padStart(2, '0')}`
+        : `${tSec.toFixed(0)}s`;
+      xAxis += `<text x="${x}" y="${PAD_TOP + plotH + 16}"
+                       fill="var(--text-muted)" font-size="10"
+                       font-family="Space Grotesk, sans-serif"
+                       text-anchor="middle">${label}</text>`;
+    }
+
+    return `
+      <svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;">
+        ${leftAxis}
+
+        <!-- 3g threshold line -->
+        <line x1="${PAD_LEFT}" y1="${thresholdY}" x2="${W - PAD_RIGHT}" y2="${thresholdY}"
+              stroke="rgba(255,95,95,0.35)" stroke-width="1" stroke-dasharray="3,3" />
+        <text x="${W - PAD_RIGHT - 4}" y="${thresholdY - 4}"
+              fill="var(--red)" font-size="9" opacity="0.7"
+              font-family="Space Grotesk, sans-serif"
+              text-anchor="end">3g HIGH-IMPACT</text>
+
+        <!-- Cadence line (orange, secondary) -->
+        ${cadencePath ? `<path d="${cadencePath}" fill="none" stroke="#f6a04a" stroke-width="2" opacity="0.7" stroke-linecap="round" />` : ''}
+
+        <!-- Impact dots -->
+        ${impactDots}
+
+        ${rightAxis}
+
+        <!-- Bottom axis -->
+        <line x1="${PAD_LEFT}" y1="${PAD_TOP + plotH}" x2="${W - PAD_RIGHT}" y2="${PAD_TOP + plotH}"
+              stroke="rgba(255,255,255,0.18)" stroke-width="1" />
+        ${xAxis}
+
+        <!-- Axis titles -->
+        <text x="14" y="${PAD_TOP + plotH / 2}" fill="var(--blue)" font-size="9"
+              font-family="Space Grotesk, sans-serif" letter-spacing="1.5"
+              text-anchor="middle"
+              transform="rotate(-90, 14, ${PAD_TOP + plotH / 2})">IMPACT (g)</text>
+        <text x="${W - 14}" y="${PAD_TOP + plotH / 2}" fill="var(--orange)" font-size="9"
+              font-family="Space Grotesk, sans-serif" letter-spacing="1.5"
+              text-anchor="middle"
+              transform="rotate(90, ${W - 14}, ${PAD_TOP + plotH / 2})">CADENCE (SPM)</text>
+        <text x="${PAD_LEFT + plotW / 2}" y="${H - 6}"
+              fill="var(--text-muted)" font-size="9"
+              font-family="Space Grotesk, sans-serif" letter-spacing="1.5"
+              text-anchor="middle">SESSION TIME (M:SS)</text>
+
+        <!-- Legend -->
+        <g font-family="Space Grotesk, sans-serif" font-size="11">
+          <circle cx="${PAD_LEFT + 8}"   cy="${PAD_TOP - 12}" r="3" fill="#4fa3e0" />
+          <text   x="${PAD_LEFT + 16}"  y="${PAD_TOP - 8}" fill="var(--text-main)">Normal impact</text>
+          <circle cx="${PAD_LEFT + 110}" cy="${PAD_TOP - 12}" r="3" fill="#ff5f5f" />
+          <text   x="${PAD_LEFT + 118}" y="${PAD_TOP - 8}" fill="var(--text-main)">High impact</text>
+          <line x1="${PAD_LEFT + 200}" y1="${PAD_TOP - 12}" x2="${PAD_LEFT + 212}" y2="${PAD_TOP - 12}"
+                stroke="#f6a04a" stroke-width="2" />
+          <text x="${PAD_LEFT + 218}" y="${PAD_TOP - 8}" fill="var(--text-main)">Cadence</text>
+        </g>
+      </svg>
+    `;
+  }
+
+  // ── Pressure-over-time line chart ──────────────────────────────────────────
+  // ── Single-step pressure profile ───────────────────────────────────────────
+  // Shows how pressure rolls across the foot during one averaged step.
+  // Heel sensors fire first, then midfoot, then forefoot, then toe.
+  // A clean rolling pattern means smooth weight transfer.
+  function renderStepProfile(samples, steps) {
+    const W = 720, H = 280;
+    const PAD_LEFT = 50, PAD_RIGHT = 16, PAD_TOP = 30, PAD_BOTTOM = 50;
+    const plotW = W - PAD_LEFT - PAD_RIGHT;
+    const plotH = H - PAD_TOP - PAD_BOTTOM;
+    const RESAMPLE_LEN = 50;   // each step gets resampled to this many points
+
+    // Resample every step to the same length and average them sensor-by-sensor
+    const sensorIds = ['heelMedial', 'heelLateral', 'midfoot', 'ballInner', 'ballOuter', 'bigToe'];
+    const sums      = {};
+    sensorIds.forEach(id => sums[id] = new Array(RESAMPLE_LEN).fill(0));
+    let validSteps = 0;
+
+    for (const step of steps) {
+      const len = step.endIdx - step.startIdx + 1;
+      if (len < 10) continue;
+      validSteps++;
+      for (let i = 0; i < RESAMPLE_LEN; i++) {
+        const idx = Math.round((i / (RESAMPLE_LEN - 1)) * (len - 1));
+        const s = samples[step.startIdx + idx];
+        for (const id of sensorIds) sums[id][i] += s[id];
+      }
+    }
+    if (validSteps === 0) return '<div style="color: var(--text-dim); padding: 20px;">Not enough valid steps to build a profile.</div>';
+
+    const avg = {};
+    sensorIds.forEach(id => avg[id] = sums[id].map(v => v / validSteps));
+
+    // Y-scale: clean round number above the global max
+    const globalMax = Math.max(...sensorIds.flatMap(id => avg[id]), 1);
+    const yMaxClean = Math.ceil(globalMax / 500) * 500;
+
+    const xFor = i   => PAD_LEFT + (i / (RESAMPLE_LEN - 1)) * plotW;
+    const yFor = val => PAD_TOP + plotH - (val / yMaxClean) * plotH;
+
+    // Smooth curve generator (catmull-rom-ish via cubic bezier)
+    function smoothPath(series) {
+      const pts = series.map((v, i) => [xFor(i), yFor(v)]);
+      let d = `M ${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)} `;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const p0 = pts[i - 1] || pts[i];
+        const p1 = pts[i];
+        const p2 = pts[i + 1];
+        const p3 = pts[i + 2] || pts[i + 1];
+        const cp1x = p1[0] + (p2[0] - p0[0]) / 6;
+        const cp1y = p1[1] + (p2[1] - p0[1]) / 6;
+        const cp2x = p2[0] - (p3[0] - p1[0]) / 6;
+        const cp2y = p2[1] - (p3[1] - p1[1]) / 6;
+        d += `C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2[0].toFixed(1)} ${p2[1].toFixed(1)} `;
+      }
+      return d;
+    }
+
+    // Sensor color palette: warm colors for heel (early), cool for forefoot (late)
+    const sensorMeta = [
+      { id: 'heelMedial',  label: 'Heel medial',  color: '#ff5f5f' },
+      { id: 'heelLateral', label: 'Heel lateral', color: '#f6a04a' },
+      { id: 'midfoot',     label: 'Midfoot',      color: '#ffeb3b' },
+      { id: 'ballInner',   label: 'Ball inner',   color: '#4cd9a0' },
+      { id: 'ballOuter',   label: 'Ball outer',   color: '#4fa3e0' },
+      { id: 'bigToe',      label: 'Big toe',      color: '#a78bfa' },
+    ];
+
+    // Y gridlines + tick labels
+    const yTicks = [0, yMaxClean * 0.25, yMaxClean * 0.5, yMaxClean * 0.75, yMaxClean];
+    let gridlines = '', yLabels = '';
+    for (const t of yTicks) {
+      const y = yFor(t);
+      gridlines += `<line x1="${PAD_LEFT}" y1="${y}" x2="${W - PAD_RIGHT}" y2="${y}"
+                          stroke="rgba(255,255,255,0.06)" stroke-width="1" />`;
+      yLabels += `<text x="${PAD_LEFT - 8}" y="${y + 3}"
+                         fill="var(--text-muted)" font-size="10"
+                         font-family="Space Grotesk, sans-serif"
+                         text-anchor="end">${Math.round(t)}</text>`;
+    }
+
+    // X-axis labels: phases of a step
+    const phaseLabels = [
+      { pct: 0,   label: 'Heel strike' },
+      { pct: 25,  label: 'Midstance' },
+      { pct: 55,  label: 'Push-off' },
+      { pct: 100, label: 'Toe-off' },
+    ];
+    let xAxis = '';
+    for (const p of phaseLabels) {
+      const x = PAD_LEFT + (p.pct / 100) * plotW;
+      xAxis += `<line x1="${x}" y1="${PAD_TOP + plotH}" x2="${x}" y2="${PAD_TOP + plotH + 4}"
+                       stroke="rgba(255,255,255,0.2)" />`;
+      xAxis += `<text x="${x}" y="${PAD_TOP + plotH + 16}"
+                       fill="var(--text-muted)" font-size="9"
+                       font-family="Space Grotesk, sans-serif" letter-spacing="1"
+                       text-anchor="middle">${p.label.toUpperCase()}</text>`;
+    }
+
+    // Draw each sensor's curve
+    let curves = '';
+    for (const m of sensorMeta) {
+      curves += `<path d="${smoothPath(avg[m.id])}"
+                       fill="none" stroke="${m.color}" stroke-width="2"
+                       stroke-linecap="round" stroke-linejoin="round" opacity="0.9" />`;
+    }
+
+    // Legend (3 columns x 2 rows underneath the chart)
+    let legend = '';
+    sensorMeta.forEach((m, i) => {
+      const col = i % 3;
+      const row = Math.floor(i / 3);
+      const lx  = PAD_LEFT + col * 130;
+      const ly  = H - 14 + row * 12;
+      legend += `<line x1="${lx}" y1="${ly - 3}" x2="${lx + 14}" y2="${ly - 3}"
+                       stroke="${m.color}" stroke-width="2" />`;
+      legend += `<text x="${lx + 18}" y="${ly}"
+                       fill="var(--text-dim)" font-size="10"
+                       font-family="Space Grotesk, sans-serif">${m.label}</text>`;
+    });
+
+    return `
+      <svg viewBox="0 0 ${W} ${H + 18}" width="100%" style="display:block;">
+        <text x="14" y="${PAD_TOP + plotH / 2}" fill="var(--text-muted)" font-size="9"
+              font-family="Space Grotesk, sans-serif" letter-spacing="1.5"
+              text-anchor="middle"
+              transform="rotate(-90, 14, ${PAD_TOP + plotH / 2})">PRESSURE (sensor units)</text>
+        ${gridlines}
+        ${curves}
+        <line x1="${PAD_LEFT}" y1="${PAD_TOP + plotH}" x2="${W - PAD_RIGHT}" y2="${PAD_TOP + plotH}"
+              stroke="rgba(255,255,255,0.18)" stroke-width="1" />
+        ${yLabels}
+        ${xAxis}
+        ${legend}
+      </svg>
+    `;
+  }
+
+  // ── Wire up the button + modal ─────────────────────────────────────────────
+  const analyzeBtn   = document.getElementById('analyze-btn');
+  const modalBackdrop = document.getElementById('modal-backdrop');
+  const modalBody     = document.getElementById('modal-body');
+  const closeModalBtn = document.getElementById('close-modal-btn');
+  const saveReportBtn = document.getElementById('save-report-btn');
+
+  let lastReport = null;
+
+  function openModal(stats) {
+    modalBody.innerHTML = '';
+
+    if (stats.error) {
+      modalBody.innerHTML = `<div class="insufficient-data">${stats.error}</div>`;
+      saveReportBtn.style.display = 'none';
+      modalBackdrop.classList.add('visible');
+      return;
+    }
+
+    saveReportBtn.style.display = 'inline-block';
+    const verdicts = buildVerdicts(stats);
+    // Don't include the raw sample arrays in the saved report — they're huge
+    const { _samples, _steps, _peakImpacts, _stepStartTimes, _contactTimes, ...statsForReport } = stats;
+    lastReport = { timestamp: new Date().toISOString(), stats: statsForReport, verdicts };
+
+    // Build a plain-English overall summary based on the verdict levels
+    const significantCount = verdicts.filter(v => v.level === 'significant').length;
+    const mildCount        = verdicts.filter(v => v.level === 'mild').length;
+    const sessionMin       = Math.floor(stats.durationSeconds / 60);
+    const sessionSec       = Math.floor(stats.durationSeconds % 60);
+    const sessionLabel     = sessionMin > 0
+      ? `${sessionMin}m ${sessionSec}s`
+      : `${sessionSec}s`;
+
+    // Friendly step-count descriptor so the summary doesn't show "5,247 steps"
+    let stepDescriptor;
+    if      (stats.stepCount < 20)  stepDescriptor = 'A few steps';
+    else if (stats.stepCount < 100) stepDescriptor = 'Several steps';
+    else                             stepDescriptor = 'Many steps';
+
+    let summaryText;
+    if (significantCount > 0) {
+      const issues = verdicts.filter(v => v.level === 'significant').map(v => v.title.toLowerCase()).join(' and ');
+      summaryText = `<strong>${significantCount} significant finding${significantCount === 1 ? '' : 's'}.</strong> Flagged: ${issues}. ${stats.highImpactCount} high-impact event${stats.highImpactCount === 1 ? '' : 's'} above 3g detected during this session.`;
+    } else if (mildCount > 0) {
+      summaryText = `<strong>${stepDescriptor} over ${sessionLabel}.</strong> Mostly within healthy range, with ${mildCount} metric${mildCount === 1 ? '' : 's'} showing mild deviation. ${stats.highImpactCount} high-impact event${stats.highImpactCount === 1 ? '' : 's'} detected.`;
+    } else {
+      summaryText = `<strong>${stepDescriptor} over ${sessionLabel}.</strong> All form metrics within healthy range. ${stats.highImpactCount} high-impact event${stats.highImpactCount === 1 ? '' : 's'} detected.`;
+    }
+
+
+    const verdictHtml = verdicts.map(v => {
+      // All verdicts start collapsed — users can expand whichever ones they
+      // want to read. Status badges in the header convey severity at a glance.
+      return `
+      <details class="verdict ${v.level}">
+        <summary class="verdict-header">
+          <div class="verdict-title">${v.title}</div>
+          <div class="verdict-header-right">
+            <div class="verdict-status">${v.label}</div>
+            <span class="verdict-chevron">▾</span>
+          </div>
+        </summary>
+        <div class="verdict-body">
+          <div class="verdict-what">${v.what}</div>
+          <div class="verdict-row">
+            <span class="verdict-row-label">What we measured</span>
+            <div class="verdict-row-text">${v.observed}</div>
+          </div>
+          <div class="verdict-row">
+            <span class="verdict-row-label">What it means</span>
+            <div class="verdict-row-text">${v.meaning}</div>
+          </div>
+          <div class="verdict-row">
+            <span class="verdict-row-label">Possible long-term risks</span>
+            <div class="verdict-row-text">${v.risks}</div>
+          </div>
+        </div>
+      </details>
+      `;
+    }).join('');
+
+    // Headline metric tiles for the session summary
+    const headlineTiles = `
+      <div class="headline-row">
+        <div class="headline-tile">
+          <div class="headline-value">${stats.maxPeakImpact.toFixed(1)}g</div>
+          <div class="headline-label">Peak Impact</div>
+        </div>
+        <div class="headline-tile">
+          <div class="headline-value">${stats.cadence.toFixed(0)}</div>
+          <div class="headline-label">Cadence (SPM)</div>
+        </div>
+        <div class="headline-tile">
+          <div class="headline-value">${(stats.avgContactTime * 1000).toFixed(0)}<span class="headline-unit">ms</span></div>
+          <div class="headline-label">Contact Time</div>
+        </div>
+        <div class="headline-tile">
+          <div class="headline-value">${stats.footStrike.split(' ')[0]}</div>
+          <div class="headline-label">Foot Strike</div>
+        </div>
+      </div>
+    `;
+
+    // Build the window selector with the currently-active window highlighted
+    const windowOptions = [
+      { val: 60,   label: '1m' },
+      { val: 900,  label: '15m' },
+      { val: -1,   label: 'Full' },
+    ];
+    const windowSelectorHtml = `
+      <div class="modal-window-selector">
+        <span class="modal-window-label">Analysis window</span>
+        <div class="modal-window-buttons">
+          ${windowOptions.map(opt => `
+            <button class="window-btn ${opt.val === analysisWindowSeconds ? 'active' : ''}"
+                    data-window="${opt.val}">${opt.label}</button>
+          `).join('')}
+        </div>
+      </div>
+    `;
+
+    modalBody.innerHTML = `
+      ${windowSelectorHtml}
+
+      <div class="modal-sub">
+        Session: ${stepDescriptor.toLowerCase()} over ${sessionLabel}
+      </div>
+
+      <div class="modal-summary">
+        <div class="modal-summary-title">Overall</div>
+        ${summaryText}
+      </div>
+
+      ${headlineTiles}
+
+      <div class="modal-section">
+        <div class="modal-section-title">Detailed Findings</div>
+        ${verdictHtml}
+      </div>
+
+      <div class="modal-section">
+        <div class="modal-section-title">Session Timeline</div>
+        ${renderSessionTimeline(stats)}
+      </div>
+
+      <div class="modal-section">
+        <div class="modal-section-title">Single-Step Profile</div>
+        <div class="chart-help">
+          The average pressure pattern across all your steps. Each colored line is one sensor. In a healthy step, weight rolls smoothly from heel to forefoot to toe, so the lines peak in order: <strong style="color: #ff5f5f;">heel</strong> first, then <strong style="color: #ffeb3b;">midfoot</strong>, then <strong style="color: #4cd9a0;">ball</strong>, then <strong style="color: #a78bfa;">toe</strong>.
+        </div>
+        ${renderStepProfile(stats._samples, stats._steps)}
+      </div>
+
+      <div class="modal-section">
+        <div class="modal-section-title">Technical Stats</div>
+        <div class="stat-row"><span class="stat-label">Session duration</span>          <span class="stat-value">${sessionLabel}</span></div>
+        <div class="stat-row"><span class="stat-label">Cadence</span>                   <span class="stat-value">${stats.cadence.toFixed(1)} SPM</span></div>
+        <div class="stat-row"><span class="stat-label">Average step duration</span>     <span class="stat-value">${(stats.avgStepDuration * 1000).toFixed(0)} ms</span></div>
+        <div class="stat-row"><span class="stat-label">Average ground contact</span>    <span class="stat-value">${(stats.avgContactTime * 1000).toFixed(0)} ms</span></div>
+        <div class="stat-row"><span class="stat-label">Average peak impact</span>       <span class="stat-value">${stats.avgPeakImpact.toFixed(2)}g</span></div>
+        <div class="stat-row"><span class="stat-label">Maximum peak impact</span>       <span class="stat-value">${stats.maxPeakImpact.toFixed(2)}g</span></div>
+        <div class="stat-row"><span class="stat-label">High-impact events (>3g)</span>  <span class="stat-value">${stats.highImpactCount}</span></div>
+        <div class="stat-row"><span class="stat-label">Average loading rate</span>      <span class="stat-value">${stats.avgLoadingRate.toFixed(1)} g/s</span></div>
+        <div class="stat-row"><span class="stat-label">Foot strike pattern</span>       <span class="stat-value">${stats.footStrike}</span></div>
+        <div class="stat-row"><span class="stat-label">Heel / forefoot ratio</span>     <span class="stat-value">${stats.avgHeelForefootRatio.toFixed(2)}</span></div>
+        <div class="stat-row"><span class="stat-label">Pronation index</span>           <span class="stat-value">${stats.avgSupination.toFixed(3)}</span></div>
+      </div>
+
+      <div class="modal-disclaimer">
+        <strong>Disclaimer:</strong> This analysis is for informational and educational purposes only. It is not a medical diagnosis. If you have concerns about your gait, foot pain, or any of the conditions mentioned above, please consult a podiatrist, physical therapist, sports medicine doctor, or athletic trainer for a proper evaluation.
+      </div>
+    `;
+
+    modalBackdrop.classList.add('visible');
+  }
+
+  function closeModal() {
+    modalBackdrop.classList.remove('visible');
+  }
+
+  function saveReport() {
+    if (!lastReport) return;
+
+    // Build a printable, light-themed version of the report so it reads well on paper
+    const v = lastReport.verdicts;
+    const s = lastReport.stats;
+    const sessionMin = Math.floor(s.durationSeconds / 60);
+    const sessionSec = Math.floor(s.durationSeconds % 60);
+    const sessionLabel = sessionMin > 0 ? `${sessionMin}m ${sessionSec}s` : `${sessionSec}s`;
+
+    let stepDescriptorPdf;
+    if      (s.stepCount < 20)  stepDescriptorPdf = 'A few steps';
+    else if (s.stepCount < 100) stepDescriptorPdf = 'Several steps';
+    else                         stepDescriptorPdf = 'Many steps';
+
+    const printableHTML = `
+      <div style="font-family: Arial, Helvetica, sans-serif; color: #222; padding: 28px; max-width: 720px;">
+        <h1 style="font-size: 22px; letter-spacing: 4px; margin: 0 0 4px; color: #1a4f7a;">SOLEMATE</h1>
+        <div style="font-size: 11px; color: #666; letter-spacing: 1px; margin-bottom: 18px;">SESSION ANALYSIS REPORT</div>
+        <div style="font-size: 11px; color: #444; margin-bottom: 18px;">
+          Generated: ${new Date(lastReport.timestamp).toLocaleString()}<br>
+          Session: ${stepDescriptorPdf.toLowerCase()} over ${sessionLabel}
+        </div>
+
+        <h2 style="font-size: 14px; color: #1a4f7a; border-bottom: 1px solid #1a4f7a; padding-bottom: 4px; margin-top: 22px;">HEADLINE METRICS</h2>
+        <table style="width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px;">
+          <tr>
+            <td style="padding: 8px; border: 1px solid #ddd; width: 25%; text-align: center;">
+              <div style="font-size: 18px; font-weight: bold; color: #222;">${s.maxPeakImpact.toFixed(1)}g</div>
+              <div style="font-size: 10px; color: #666; letter-spacing: 1px;">PEAK IMPACT</div>
+            </td>
+            <td style="padding: 8px; border: 1px solid #ddd; width: 25%; text-align: center;">
+              <div style="font-size: 18px; font-weight: bold; color: #222;">${s.cadence.toFixed(0)}</div>
+              <div style="font-size: 10px; color: #666; letter-spacing: 1px;">CADENCE (SPM)</div>
+            </td>
+            <td style="padding: 8px; border: 1px solid #ddd; width: 25%; text-align: center;">
+              <div style="font-size: 18px; font-weight: bold; color: #222;">${(s.avgContactTime * 1000).toFixed(0)} ms</div>
+              <div style="font-size: 10px; color: #666; letter-spacing: 1px;">CONTACT TIME</div>
+            </td>
+            <td style="padding: 8px; border: 1px solid #ddd; width: 25%; text-align: center;">
+              <div style="font-size: 18px; font-weight: bold; color: #222;">${s.footStrike.split(' ')[0]}</div>
+              <div style="font-size: 10px; color: #666; letter-spacing: 1px;">FOOT STRIKE</div>
+            </td>
+          </tr>
+        </table>
+
+        <h2 style="font-size: 14px; color: #1a4f7a; border-bottom: 1px solid #1a4f7a; padding-bottom: 4px; margin-top: 22px;">DETAILED FINDINGS</h2>
+        ${v.map(verdict => {
+          const colors = {
+            normal:      { bg: '#e8f5e9', border: '#4caf50', label: '#2e7d32' },
+            mild:        { bg: '#fff3e0', border: '#ff9800', label: '#e65100' },
+            significant: { bg: '#ffebee', border: '#f44336', label: '#c62828' },
+          };
+          const c = colors[verdict.level] || colors.normal;
+          return `
+            <div style="background: ${c.bg}; border-left: 4px solid ${c.border}; padding: 10px 14px; margin: 10px 0; border-radius: 4px; font-size: 11px;">
+              <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                <strong style="font-size: 13px; color: #222;">${verdict.title}</strong>
+                <span style="background: ${c.border}; color: white; padding: 2px 8px; border-radius: 3px; font-size: 10px; letter-spacing: 1px; text-transform: uppercase;">${verdict.label}</span>
+              </div>
+              <div style="font-style: italic; color: #555; margin-bottom: 8px; font-size: 10.5px;">${verdict.what}</div>
+              <div style="margin-top: 6px;"><strong style="font-size: 9.5px; letter-spacing: 1.5px; color: #777; text-transform: uppercase;">What we measured:</strong><br>${verdict.observed}</div>
+              <div style="margin-top: 6px;"><strong style="font-size: 9.5px; letter-spacing: 1.5px; color: #777; text-transform: uppercase;">What it means:</strong><br>${verdict.meaning}</div>
+              <div style="margin-top: 6px;"><strong style="font-size: 9.5px; letter-spacing: 1.5px; color: #777; text-transform: uppercase;">Possible long-term risks:</strong><br>${verdict.risks}</div>
+            </div>
+          `;
+        }).join('')}
+
+        <h2 style="font-size: 14px; color: #1a4f7a; border-bottom: 1px solid #1a4f7a; padding-bottom: 4px; margin-top: 22px;">TECHNICAL STATS</h2>
+        <table style="width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 8px;">
+          ${[
+            ['Session duration', sessionLabel],
+            ['Cadence', s.cadence.toFixed(1) + ' SPM'],
+            ['Average step duration', (s.avgStepDuration * 1000).toFixed(0) + ' ms'],
+            ['Average ground contact', (s.avgContactTime * 1000).toFixed(0) + ' ms'],
+            ['Average peak impact', s.avgPeakImpact.toFixed(2) + 'g'],
+            ['Maximum peak impact', s.maxPeakImpact.toFixed(2) + 'g'],
+            ['High-impact events (>3g)', s.highImpactCount],
+            ['Average loading rate', s.avgLoadingRate.toFixed(1) + ' g/s'],
+            ['Foot strike pattern', s.footStrike],
+            ['Heel / forefoot ratio', s.avgHeelForefootRatio.toFixed(2)],
+            ['Pronation index', s.avgSupination.toFixed(3)],
+          ].map(([k, val]) => `
+            <tr>
+              <td style="padding: 5px 8px; border-bottom: 1px solid #eee; color: #666;">${k}</td>
+              <td style="padding: 5px 8px; border-bottom: 1px solid #eee; text-align: right; font-weight: 500; color: #222;">${val}</td>
+            </tr>
+          `).join('')}
+        </table>
+
+        <div style="margin-top: 28px; padding: 12px; background: #f5f5f5; border-radius: 4px; font-size: 10px; line-height: 1.5; color: #555;">
+          <strong>Disclaimer:</strong> This analysis is for informational and educational purposes only. It is not a medical diagnosis. If you have concerns about your gait, foot pain, or any of the conditions mentioned above, please consult a podiatrist, physical therapist, sports medicine doctor, or athletic trainer for a proper evaluation.
+        </div>
+      </div>
+    `;
+
+    // Render off-screen to a temporary div so html2pdf can capture it
+    const tempDiv = document.createElement('div');
+    tempDiv.innerHTML = printableHTML;
+    tempDiv.style.position = 'absolute';
+    tempDiv.style.left = '-99999px';
+    document.body.appendChild(tempDiv);
+
+    const filename = `solemate_report_${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}.pdf`;
+    const opts = {
+      margin:       [10, 10, 10, 10],   // mm
+      filename:     filename,
+      image:        { type: 'jpeg', quality: 0.95 },
+      html2canvas:  { scale: 2, backgroundColor: '#ffffff' },
+      jsPDF:        { unit: 'mm', format: 'letter', orientation: 'portrait' },
+      pagebreak:    { mode: ['css', 'legacy'] },
+    };
+
+    html2pdf().set(opts).from(tempDiv.firstElementChild).save().then(() => {
+      document.body.removeChild(tempDiv);
+    }).catch((err) => {
+      console.error('PDF generation failed:', err);
+      document.body.removeChild(tempDiv);
+      alert('Could not generate PDF. Check the browser console for details.');
+    });
+  }
+
+  // ════════════════════════════════════════════════════════════════════════════
+  // DEMO MODE — generate synthetic walking data and feed it into the buffer
+  // so ANALYZE can be tested without a real shoe connection.
+  // ════════════════════════════════════════════════════════════════════════════
+  function generateSyntheticStep(tInStep, supination = 0) {
+    // tInStep: 0.0 (heel strike) to 1.0 (next heel strike)
+    // supination: -0.3 (pronation) to +0.3 (supination), 0 = neutral
+
+    const medialFactor  = 1.0 - supination;
+    const lateralFactor = 1.0 + supination;
+
+    // Bell curve helper — peaks when phase = 0
+    function bell(phase, peak, noise = 80) {
+      return Math.max(0, peak * Math.exp(-(phase * phase) / 0.02) + (Math.random() - 0.5) * noise);
+    }
+
+    // Each sensor peaks at a different phase
+    const heelPeak    = 0.10;
+    const midfootPeak = 0.35;
+    const ballPeak    = 0.55;
+    const toePeak     = 0.75;
+
+    // Swing phase (foot in air)
+    if (tInStep > 0.85) {
+      const noise = () => Math.max(0, Math.round(50 + (Math.random() - 0.5) * 60));
+      return {
+        bigToe: noise(), ballInner: noise(), ballOuter: noise(),
+        midfoot: noise(), heelMedial: noise(), heelLateral: noise(),
+      };
+    }
+
+    return {
+      heelMedial:  Math.round(Math.min(3800, bell(tInStep - heelPeak,    2900) * medialFactor)),
+      heelLateral: Math.round(Math.min(3800, bell(tInStep - heelPeak,    2700) * lateralFactor)),
+      midfoot:     Math.round(Math.min(3800, bell(tInStep - midfootPeak, 1400))),
+      ballInner:   Math.round(Math.min(3800, bell(tInStep - ballPeak,    2600) * medialFactor)),
+      ballOuter:   Math.round(Math.min(3800, bell(tInStep - ballPeak,    2400) * lateralFactor)),
+      bigToe:      Math.round(Math.min(3800, bell(tInStep - toePeak,     2200))),
+    };
+  }
+
+  function generateSyntheticOrientation(tInStep, peakImpact = 2.0) {
+    const pitch = -8 * Math.cos(2 * Math.PI * tInStep) + (Math.random() - 0.5) * 1.0;
+    const roll  =  3 * Math.sin(2 * Math.PI * tInStep) + (Math.random() - 0.5) * 0.8;
+    // Vertical accel: 1g resting + a sharp peak around heel strike whose height
+    // scales with peakImpact. peakImpact ~= 2.5 = healthy run, ~= 5+ = heavy strike.
+    const peakHeight = peakImpact - 1.0;
+    const az = 1.0 + peakHeight * Math.exp(-((tInStep - 0.05) ** 2) / 0.001) + (Math.random() - 0.5) * 0.1;
+    return { pitch, roll, az };
+  }
+
+  function loadDemoData(profile = 'control') {
+    // Profile defines: cadence, impact, supination, fatigue progression.
+    // Each profile is meant to map onto a sport-medicine scenario so the
+    // analysis modal has interesting things to flag.
+    let baseCadenceSpm     = 170;   // typical running cadence
+    let baseImpactPeak     = 2.5;   // ~2.5g for healthy running
+    let supination         = 0;
+    let cadenceJitter      = 0.03;  // ±3% natural step-to-step variation by default
+    let fatigueProgression = 0;     // 0 = no fatigue, 1 = strong fatigue
+
+    if (profile === 'control') {
+      baseCadenceSpm = 178; baseImpactPeak = 2.4; supination = 0;
+    } else if (profile === 'heel_striker') {
+      baseCadenceSpm = 160; baseImpactPeak = 5.5; supination = 0;
+    } else if (profile === 'supinated') {
+      baseCadenceSpm = 172; baseImpactPeak = 2.8; supination = 0.25;
+    } else if (profile === 'fatigued') {
+      baseCadenceSpm = 178; baseImpactPeak = 2.6; fatigueProgression = 1.0;
+      cadenceJitter = 0.05;   // a bit more variability when fatigued
+    }
+
+    // Generate a 5-minute (300s) session
+    const durationS    = 300;
+    const totalSamples = durationS * SAMPLE_RATE_HZ;
+    const tNow         = performance.now() / 1000;
+    const tStart       = tNow - durationS;
+
+    SAMPLE_BUFFER.length = 0;
+
+    let stepStartT     = tStart;
+    let currentStepDur = 60 / baseCadenceSpm;
+    let currentImpact  = baseImpactPeak;
+    let currentSupination = supination;
+
+    for (let i = 0; i < totalSamples; i++) {
+      const tAbs    = tStart + i / SAMPLE_RATE_HZ;
+      const progress = (tAbs - tStart) / durationS;   // 0 to 1 across session
+
+      // Apply fatigue progression: as session continues, cadence drops and impact grows
+      const fatigueFactor = fatigueProgression * progress;
+      const stepDurNow = (60 / (baseCadenceSpm * (1 - fatigueFactor * 0.25))) *
+                        (1 + (Math.random() - 0.5) * cadenceJitter);
+      const impactNow  = baseImpactPeak * (1 + fatigueFactor * 0.40);
+      const supinNow   = supination + fatigueFactor * 0.10;
+
+      // Move to next step boundary
+      if (tAbs - stepStartT > stepDurNow) {
+        stepStartT += stepDurNow;
+        currentImpact     = impactNow + (Math.random() - 0.5) * 0.3;
+        currentSupination = supinNow;
+      }
+
+      const tInStep = (tAbs - stepStartT) / stepDurNow;
+      const orient  = generateSyntheticOrientation(tInStep, currentImpact);
+      const fsrs    = generateSyntheticStep(tInStep, currentSupination);
+
+      SAMPLE_BUFFER.push({
+        t: tAbs,
+        pitch: orient.pitch,
+        roll:  orient.roll,
+        aZ:    orient.az,
+        ...fsrs,
+      });
+    }
+
+    // Update on-screen metrics so the dashboard reflects "live" demo data
+    const last = SAMPLE_BUFFER[SAMPLE_BUFFER.length - 1];
+    pitch = last.pitch;
+    roll  = last.roll;
+    document.getElementById('pitch-val').textContent = last.pitch.toFixed(1) + '°';
+    document.getElementById('roll-val').textContent  = last.roll.toFixed(1)  + '°';
+    document.getElementById('az-val').textContent    = last.aZ.toFixed(2)    + 'g';
+    const raw = {
+      bigToe: last.bigToe, ballInner: last.ballInner, ballOuter: last.ballOuter,
+      midfoot: last.midfoot, heelMedial: last.heelMedial, heelLateral: last.heelLateral,
+    };
+    for (const s of SENSORS) { s.v = raw[s.id] ?? 0; }
+    updateBalance(raw);
+    updateZone(raw);
+    updateSurface();
+
+    // Auto-switch to "Full" window so the demo session is fully visible
+    // (the modal will re-render with this active when openModal is called)
+    analysisWindowSeconds = -1;
+  }
+
+  // Demo button: cycle through scenarios so users can compare patterns
+  const demoBtn = document.getElementById('demo-btn');
+  const DEMO_PROFILES = ['control', 'heel_striker', 'supinated', 'fatigued'];
+  let demoIdx = 0;
+
+  demoBtn.addEventListener('click', () => {
+    demoBtn.disabled = true;
+    const profile = DEMO_PROFILES[demoIdx % DEMO_PROFILES.length];
+    demoIdx++;
+
+    loadDemoData(profile);
+    demoBtn.textContent = `DEMO: ${profile.replace('_', ' ').toUpperCase()}`;
+
+    // Open the analysis modal automatically so the user immediately sees the result
+    setTimeout(() => {
+      openModal(analyzeBuffer());
+      demoBtn.disabled = false;
+    }, 50);
+  });
+
+  analyzeBtn.addEventListener('click',    () => openModal(analyzeBuffer()));
+
+  // Window selector lives inside the modal and gets rebuilt on every render,
+  // so use event delegation on the modal body to catch clicks on the buttons.
+  // Changing the window re-runs the analysis and refreshes the modal.
+  modalBody.addEventListener('click', (e) => {
+    const btn = e.target.closest('.window-btn');
+    if (!btn) return;
+    analysisWindowSeconds = parseInt(btn.dataset.window, 10);
+    openModal(analyzeBuffer());
+  });
+  closeModalBtn.addEventListener('click', closeModal);
+  saveReportBtn.addEventListener('click', saveReport);
+  modalBackdrop.addEventListener('click', (e) => {
+    if (e.target === modalBackdrop) closeModal();
+  });
 </script>
 
 </body>
 </html>
+
