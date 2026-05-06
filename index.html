@@ -5,32 +5,40 @@
   <title>SoleMate</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Anton&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <style>
     :root {
-      --bg:         #080810;
+      /* Brand colors — used only in the header wordmark and modal titles
+         to establish identity without overwhelming the data UI. */
+      --neon-green: #7FFF00;
+      --neon-cyan:  #00E5C5;
+      --lime:       #D4FF3D;
+
+      /* Functional UI colors — calm and readable, not brand-heavy.
+         These are what buttons, badges, status indicators, and charts use. */
+      --bg:         #000000;
       --bg-card:    rgba(255, 255, 255, 0.03);
       --border:     rgba(255, 255, 255, 0.07);
-      --blue:       #4fa3e0;
-      --blue-dim:   rgba(79, 163, 224, 0.15);
+      --blue:       #00E5C5;
+      --blue-dim:   rgba(0, 229, 197, 0.15);
       --green:      #4cd9a0;
       --red:        #ff5f5f;
       --orange:     #f6a04a;
       --purple:     #a78bfa;
-      --text-muted: #4a5568;
-      --text-dim:   #718096;
-      --text-main:  #e2e8f0;
+      --text-muted: #b0bccd;
+      --text-dim:   #d4dde8;
+      --text-main:  #ffffff;
     }
 
     * { margin: 0; padding: 0; box-sizing: border-box; }
 
     body {
       background: var(--bg);
-      background-image: radial-gradient(ellipse 80% 50% at 50% 0%, rgba(79,163,224,0.06) 0%, transparent 70%);
+      background-image: radial-gradient(ellipse 80% 50% at 50% 0%, rgba(0,229,197,0.06) 0%, transparent 70%);
       min-height: 100vh;
       font-family: 'Space Grotesk', sans-serif;
       color: var(--text-main);
@@ -41,25 +49,55 @@
       gap: 0;
     }
 
+    /* ── Brand header: wordmark, eyebrow, tagline ─────────────── */
     .header {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 8px;
-      margin-bottom: 24px;
+      gap: 4px;
+      margin-bottom: 28px;
+      padding-top: 4px;
     }
-    h1 {
-      font-size: 1.6rem;
-      font-weight: 700;
-      letter-spacing: 10px;
-      color: var(--blue);
-      text-shadow: 0 0 32px rgba(79,163,224,0.4);
+    .brand-eyebrow {
+      font-family: 'Inter', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 800;
+      font-style: italic;
+      letter-spacing: 4px;
+      color: var(--neon-cyan);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    h1.brand-wordmark {
+      font-family: 'Anton', 'Inter', sans-serif;
+      font-size: 3.4rem;
+      font-weight: 400;
+      font-style: italic;
+      letter-spacing: 2px;
+      color: var(--neon-green);
+      text-shadow:
+        0 0 24px rgba(127, 255, 0, 0.45),
+        0 0 64px rgba(127, 255, 0, 0.18);
+      line-height: 1;
+      transform: skewX(-6deg);
+      text-transform: uppercase;
+    }
+    .brand-tagline {
+      font-family: 'Inter', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 800;
+      font-style: italic;
+      letter-spacing: 5px;
+      color: var(--lime);
+      text-transform: uppercase;
+      margin-top: 6px;
     }
     .header-rule {
-      width: 280px;
+      width: 320px;
       height: 1px;
-      background: linear-gradient(to right, transparent, var(--blue), transparent);
-      opacity: 0.3;
+      margin-top: 10px;
+      background: linear-gradient(to right, transparent, var(--neon-green), transparent);
+      opacity: 0.5;
     }
 
     .top-bar {
@@ -94,70 +132,80 @@
       50%       { opacity: 0.5; box-shadow: 0 0 14px var(--green); }
     }
 
+    /* ── Shared button base — handles hover sweep + active press ──── */
+    .top-bar button {
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+      transition: background 0.2s, box-shadow 0.2s, color 0.2s, transform 0.08s;
+    }
+    /* The hover sweep: a translucent diagonal band that slides across on hover */
+    .top-bar button::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(
+        100deg,
+        transparent 30%,
+        rgba(255, 255, 255, 0.12) 50%,
+        transparent 70%
+      );
+      transition: left 0.6s ease;
+      pointer-events: none;
+    }
+    .top-bar button:hover::before { left: 100%; }
+    /* Compress slightly when actively pressed for tactile feedback */
+    .top-bar button:active { transform: scale(0.97); }
+
     #connect-btn {
-      padding: 7px 22px;
+      padding: 8px 22px;
       background: transparent;
       border: 1px solid var(--blue);
       border-radius: 6px;
       color: var(--blue);
       font-family: 'Space Grotesk', sans-serif;
-      font-size: 0.7rem;
+      font-size: 0.72rem;
       font-weight: 600;
-      letter-spacing: 3px;
-      cursor: pointer;
-      transition: background 0.2s, box-shadow 0.2s, color 0.2s;
+      letter-spacing: 2.5px;
     }
-    #connect-btn:hover { background: var(--blue-dim); box-shadow: 0 0 18px rgba(79,163,224,0.25); }
+    #connect-btn:hover { background: var(--blue-dim); box-shadow: 0 0 18px rgba(0,229,197,0.25); }
     #connect-btn.is-connected { border-color: var(--green); color: var(--green); cursor: default; }
     #connect-btn:disabled:not(.is-connected) { border-color: var(--text-muted); color: var(--text-muted); cursor: default; }
 
     #disconnect-btn {
       display: none;
-      padding: 7px 22px;
+      padding: 8px 22px;
       background: transparent;
       border: 1px solid var(--red);
       border-radius: 6px;
       color: var(--red);
       font-family: 'Space Grotesk', sans-serif;
-      font-size: 0.7rem;
+      font-size: 0.72rem;
       font-weight: 600;
-      letter-spacing: 3px;
-      cursor: pointer;
-      transition: background 0.2s, box-shadow 0.2s;
+      letter-spacing: 2.5px;
     }
     #disconnect-btn:hover { background: rgba(255,95,95,0.12); box-shadow: 0 0 18px rgba(255,95,95,0.2); }
 
-    /* ── Analyze button ──────────────────────────────────────────── */
-    #analyze-btn {
-      font-family: inherit;
-      font-size: 0.72rem;
-      font-weight: 500;
-      letter-spacing: 2px;
-      padding: 8px 16px;
-      background: transparent;
-      color: var(--green);
-      border: 1px solid var(--green);
-      border-radius: 4px;
-      cursor: pointer;
-      transition: background 0.2s, box-shadow 0.2s;
-    }
-    #analyze-btn:hover { background: rgba(76,217,160,0.12); box-shadow: 0 0 18px rgba(76,217,160,0.25); }
-
-    /* ── Demo button ─────────────────────────────────────────────── */
+    /* ── Demo Analysis button — primary action, neon green outline ─ */
     #demo-btn {
-      font-family: inherit;
+      font-family: 'Space Grotesk', sans-serif;
       font-size: 0.72rem;
-      font-weight: 500;
-      letter-spacing: 2px;
-      padding: 8px 16px;
+      font-weight: 600;
+      letter-spacing: 2.5px;
+      padding: 8px 22px;
       background: transparent;
-      color: var(--purple);
-      border: 1px dashed var(--purple);
-      border-radius: 4px;
-      cursor: pointer;
-      transition: background 0.2s, box-shadow 0.2s;
+      color: var(--neon-green);
+      border: 1px solid var(--neon-green);
+      border-radius: 6px;
+      text-shadow: 0 0 12px rgba(127, 255, 0, 0.4);
     }
-    #demo-btn:hover { background: rgba(167,139,250,0.12); box-shadow: 0 0 18px rgba(167,139,250,0.25); }
+    #demo-btn:hover {
+      background: rgba(127, 255, 0, 0.10);
+      box-shadow: 0 0 18px rgba(127, 255, 0, 0.3);
+    }
     #demo-btn:disabled { opacity: 0.5; cursor: wait; }
 
     /* ── Analysis window selector ───────────────────────────────── */
@@ -192,9 +240,9 @@
     }
     .window-btn:hover { color: var(--text-main); background: rgba(255,255,255,0.04); }
     .window-btn.active {
-      background: rgba(79,163,224,0.15);
+      background: rgba(0,229,197,0.15);
       color: var(--blue);
-      border-color: rgba(79,163,224,0.4);
+      border-color: rgba(0,229,197,0.4);
     }
 
     /* In-modal window selector layout */
@@ -203,8 +251,8 @@
       align-items: center;
       gap: 12px;
       padding: 10px 14px;
-      background: rgba(79, 163, 224, 0.04);
-      border: 1px solid rgba(79, 163, 224, 0.18);
+      background: rgba(0, 229, 197, 0.04);
+      border: 1px solid rgba(0, 229, 197, 0.18);
       border-radius: 8px;
       margin-bottom: 16px;
     }
@@ -246,10 +294,15 @@
       color: var(--text-main);
     }
     #modal h2 {
-      font-size: 1rem;
-      letter-spacing: 6px;
-      color: var(--purple);
+      font-family: 'Anton', 'Inter', sans-serif;
+      font-size: 1.6rem;
+      font-style: italic;
+      letter-spacing: 4px;
+      color: #95d65f;
       margin-bottom: 4px;
+      text-transform: uppercase;
+      transform: skewX(-4deg);
+      transform-origin: left center;
     }
     #modal .modal-sub {
       font-size: 0.72rem;
@@ -263,20 +316,38 @@
       margin-top: 16px;
     }
     #modal .modal-section-title {
-      font-size: 0.7rem;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 800;
+      font-style: italic;
       letter-spacing: 3px;
-      color: var(--text-dim);
-      margin-bottom: 10px;
+      color: var(--neon-cyan);
+      margin-bottom: 12px;
       text-transform: uppercase;
     }
     #modal .stat-row {
-      display: flex;
-      justify-content: space-between;
-      padding: 6px 0;
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 1.5fr;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 12px;
       font-size: 0.85rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    }
+    #modal .stat-row:last-child { border-bottom: none; }
+    #modal .stat-row.header {
+      font-size: 0.65rem;
+      letter-spacing: 1.5px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding-bottom: 8px;
+      padding-top: 4px;
     }
     #modal .stat-label { color: var(--text-dim); }
     #modal .stat-value { color: var(--text-main); font-weight: 500; }
+    #modal .stat-value.stat-value-bad { color: var(--red); font-weight: 600; }
+    #modal .stat-range { color: var(--text-muted); font-size: 0.78rem; }
 
     .verdict {
       padding: 0;
@@ -392,8 +463,8 @@
     /* Summary banner at top of modal */
     .modal-summary {
       padding: 14px 16px;
-      background: rgba(79,163,224,0.08);
-      border: 1px solid rgba(79,163,224,0.25);
+      background: rgba(0,229,197,0.08);
+      border: 1px solid rgba(0,229,197,0.25);
       border-radius: 8px;
       margin-bottom: 18px;
       font-size: 0.85rem;
@@ -488,42 +559,69 @@
       font-size: 0.85rem;
     }
 
-    #hud { display: flex; gap: 12px; margin-bottom: 14px; }
+    /* ── Hero layout: two visualizations on top, support widgets below ── */
+    #hero-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      width: 100%;
+      max-width: 1400px;
+    }
+    #canvas-row {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+    #readout-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+    }
+
+    /* HUD (Pitch / Roll / Vert G) — compact stack of small tiles */
+    #hud {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      width: 100%;
+      margin-top: 4px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
     .metric-tile {
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 12px 28px;
+      padding: 10px 12px;
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 2px;
-      min-width: 110px;
     }
     .metric-value {
-      font-size: 1.6rem;
+      font-size: 1.25rem;
       font-weight: 600;
       color: var(--text-main);
       line-height: 1;
     }
     .metric-label {
-      font-size: 0.65rem;
+      font-size: 0.6rem;
       font-weight: 500;
-      letter-spacing: 3px;
+      letter-spacing: 2px;
       color: var(--text-dim);
       text-transform: uppercase;
     }
 
-    #balance-row { display: flex; gap: 12px; margin-bottom: 16px; align-items: stretch; }
+    /* Balance + zone — sit in the readout-row grid */
     .balance-card {
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 14px 18px;
+      padding: 12px 16px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      min-width: 210px;
+      gap: 8px;
     }
     .balance-title {
       font-size: 0.62rem;
@@ -544,23 +642,25 @@
     .balance-pct    { font-size: 1.0rem; font-weight: 600; color: var(--text-main); line-height: 1; }
     .balance-end-label { font-size: 0.6rem; font-weight: 500; letter-spacing: 2px; color: var(--text-muted); text-transform: uppercase; }
 
+    /* Loading-pattern card — emphasized as it's the most clinically interesting */
     .zone-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
+      background:
+        linear-gradient(135deg, rgba(0,229,197,0.06) 0%, transparent 60%),
+        var(--bg-card);
+      border: 1px solid rgba(0,229,197,0.20);
       border-radius: 10px;
-      padding: 14px 24px;
+      padding: 14px 18px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      min-width: 170px;
+      gap: 6px;
     }
     .zone-title { font-size: 0.62rem; font-weight: 600; letter-spacing: 3px; color: var(--text-muted); text-transform: uppercase; }
-    .zone-badge { font-size: 1.05rem; font-weight: 700; letter-spacing: 2px; color: var(--text-dim); text-transform: uppercase; transition: color 0.4s ease; }
+    .zone-badge { font-size: 1.2rem; font-weight: 700; letter-spacing: 2px; color: var(--text-dim); text-transform: uppercase; transition: color 0.4s ease; }
     .zone-sub   { font-size: 0.62rem; font-weight: 500; letter-spacing: 2px; color: var(--text-muted); text-transform: uppercase; }
 
-    #main-view { display: flex; gap: 16px; align-items: flex-start; }
+    /* Card wrapper for the canvases */
     .card {
       background: var(--bg-card);
       border: 1px solid var(--border);
@@ -571,6 +671,7 @@
       align-items: center;
       gap: 10px;
     }
+    .card.card-hero { padding: 18px; }
     .card-label {
       font-size: 0.62rem;
       font-weight: 600;
@@ -648,14 +749,16 @@
       background: var(--blue-dim);
     }
 
-    #legend { display: flex; align-items: center; gap: 12px; margin-top: 18px; font-size: 0.65rem; font-weight: 500; letter-spacing: 2px; color: var(--text-dim); }
+    #legend { display: flex; align-items: center; gap: 12px; margin-top: 4px; font-size: 0.62rem; font-weight: 500; letter-spacing: 2px; color: var(--text-dim); text-transform: uppercase; }
     #grad-bar { width: 160px; height: 8px; border-radius: 4px; background: linear-gradient(to right, #0d47a1, #1e88e5, #4cd9a0, #ffeb3b, #ff3232); }
   </style>
 </head>
 <body>
 
   <div class="header">
-    <h1>⬡ SOLEMATE</h1>
+    <div class="brand-eyebrow">Smart Insoles</div>
+    <h1 class="brand-wordmark">SOLEMATE</h1>
+    <div class="brand-tagline">Every Step Counts.</div>
     <div class="header-rule"></div>
   </div>
 
@@ -663,71 +766,80 @@
     <div id="status"><span class="dot"></span><span id="status-text">NOT CONNECTED</span></div>
     <button id="connect-btn">CONNECT</button>
     <button id="disconnect-btn">DISCONNECT</button>
-    <button id="analyze-btn">ANALYZE</button>
-    <button id="demo-btn">DEMO</button>
+    <button id="demo-btn">DEMO ANALYSIS</button>
   </div>
 
-  <div id="hud">
-    <div class="metric-tile">
-      <div class="metric-value" id="pitch-val">0.0°</div>
-      <div class="metric-label">Pitch</div>
-    </div>
-    <div class="metric-tile">
-      <div class="metric-value" id="roll-val">0.0°</div>
-      <div class="metric-label">Roll</div>
-    </div>
-    <div class="metric-tile">
-      <div class="metric-value" id="az-val">—</div>
-      <div class="metric-label">Vert G</div>
-    </div>
-  </div>
+  <div id="hero-grid">
 
-  <div id="balance-row">
-    <div class="balance-card">
-      <div class="balance-title">Fore / Rear</div>
-      <div class="balance-bar-outer"><div class="balance-bar-fill" id="bar-fore-rear"></div></div>
-      <div class="balance-ends">
-        <div class="balance-end"><div class="balance-pct" id="pct-fore">—</div><div class="balance-end-label">Forefoot</div></div>
-        <div class="balance-end"><div class="balance-pct" id="pct-rear">—</div><div class="balance-end-label">Rearfoot</div></div>
+    <!-- TOP ROW: live readouts + balance + zone badge -->
+    <div id="readout-row">
+
+      <!-- Loading Pattern -->
+      <div class="zone-card">
+        <div class="zone-title">Loading Pattern</div>
+        <div class="zone-badge" id="zone-badge">—</div>
+        <div class="zone-sub"   id="zone-sub">awaiting data</div>
+      </div>
+
+      <!-- Balance bars -->
+      <div class="balance-card">
+        <div class="balance-title">Fore / Rear</div>
+        <div class="balance-bar-outer"><div class="balance-bar-fill" id="bar-fore-rear"></div></div>
+        <div class="balance-ends">
+          <div class="balance-end"><div class="balance-pct" id="pct-fore">—</div><div class="balance-end-label">Forefoot</div></div>
+          <div class="balance-end"><div class="balance-pct" id="pct-rear">—</div><div class="balance-end-label">Rearfoot</div></div>
+        </div>
+      </div>
+      <div class="balance-card">
+        <div class="balance-title">Medial / Lateral</div>
+        <div class="balance-bar-outer"><div class="balance-bar-fill" id="bar-med-lat"></div></div>
+        <div class="balance-ends">
+          <div class="balance-end"><div class="balance-pct" id="pct-med">—</div><div class="balance-end-label">Medial</div></div>
+          <div class="balance-end"><div class="balance-pct" id="pct-lat">—</div><div class="balance-end-label">Lateral</div></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- BOTTOM ROW: pressure surface + 3D shoe side by side -->
+    <div id="canvas-row">
+      <div class="card card-hero">
+        <div class="card-label">Pressure Surface</div>
+        <canvas id="surface-canvas"></canvas>
+        <div id="legend">
+          <span>No Pressure</span>
+          <div id="grad-bar"></div>
+          <span>Max Pressure</span>
+        </div>
+        <div class="canvas-hint">DRAG TO ROTATE · SCROLL TO ZOOM</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Orientation</div>
+        <div id="shoe-loading">LOADING MODEL...</div>
+        <canvas id="shoe-canvas" style="display:none;"></canvas>
+        <div class="view-btns">
+          <button class="view-btn" id="rotate-left">&#8592; ROTATE</button>
+          <button class="view-btn" id="rotate-right">ROTATE &#8594;</button>
+        </div>
+        <div class="model-selector" id="model-selector"></div>
+        <!-- IMU readouts paired with the 3D model since they drive its motion -->
+        <div id="hud">
+          <div class="metric-tile">
+            <div class="metric-value" id="pitch-val">0.0°</div>
+            <div class="metric-label">Pitch</div>
+          </div>
+          <div class="metric-tile">
+            <div class="metric-value" id="roll-val">0.0°</div>
+            <div class="metric-label">Roll</div>
+          </div>
+          <div class="metric-tile">
+            <div class="metric-value" id="az-val">—</div>
+            <div class="metric-label">Vert G</div>
+          </div>
+        </div>
       </div>
     </div>
-    <div class="balance-card">
-      <div class="balance-title">Medial / Lateral</div>
-      <div class="balance-bar-outer"><div class="balance-bar-fill" id="bar-med-lat"></div></div>
-      <div class="balance-ends">
-        <div class="balance-end"><div class="balance-pct" id="pct-med">—</div><div class="balance-end-label">Medial</div></div>
-        <div class="balance-end"><div class="balance-pct" id="pct-lat">—</div><div class="balance-end-label">Lateral</div></div>
-      </div>
-    </div>
-    <div class="zone-card">
-      <div class="zone-title">Loading Pattern</div>
-      <div class="zone-badge" id="zone-badge">—</div>
-      <div class="zone-sub"   id="zone-sub">awaiting data</div>
-    </div>
-  </div>
 
-  <div id="main-view">
-    <div class="card">
-      <div class="card-label">Pressure Surface</div>
-      <canvas id="surface-canvas"></canvas>
-      <div class="canvas-hint">DRAG TO ROTATE · SCROLL TO ZOOM</div>
-    </div>
-    <div class="card">
-      <div class="card-label">Orientation</div>
-      <div id="shoe-loading">LOADING MODEL...</div>
-      <canvas id="shoe-canvas" style="display:none;"></canvas>
-      <div class="view-btns">
-        <button class="view-btn" id="rotate-left">&#8592; ROTATE</button>
-        <button class="view-btn" id="rotate-right">ROTATE &#8594;</button>
-      </div>
-      <div class="model-selector" id="model-selector"></div>
-    </div>
-  </div>
-
-  <div id="legend">
-    <span>No Pressure</span>
-    <div id="grad-bar"></div>
-    <span>Max Pressure</span>
   </div>
 
   <!-- Analysis modal -->
@@ -746,7 +858,7 @@
   // ════════════════════════════════════════════════════════════════════════════
   // PRESSURE SURFACE
   // ════════════════════════════════════════════════════════════════════════════
-  const W = 520, H = 400;
+  const W = 640, H = 540;
   const surfCanvas = document.getElementById('surface-canvas');
   const renderer   = new THREE.WebGLRenderer({ canvas: surfCanvas, antialias: true });
   renderer.setSize(W, H);
@@ -831,7 +943,7 @@
   // ════════════════════════════════════════════════════════════════════════════
   // SHOE MODEL — fixed camera, no orbit controls
   // ════════════════════════════════════════════════════════════════════════════
-  const SW = 380, SH = 400;
+  const SW = 400, SH = 480;
   const shoeCanvas   = document.getElementById('shoe-canvas');
   const shoeRenderer = new THREE.WebGLRenderer({ canvas: shoeCanvas, antialias: true });
   shoeRenderer.setSize(SW, SH);
@@ -1049,9 +1161,9 @@
     document.getElementById('pct-lat').textContent  = latPct  + '%';
 
     document.getElementById('bar-fore-rear').style.background =
-      `linear-gradient(to right, #4fa3e0 0%, #4fa3e0 ${forePct}%, #f6a04a ${forePct}%, #f6a04a 100%)`;
+      `linear-gradient(to right, #f6a04a 0%, #f6a04a ${forePct}%, #00E5C5 ${forePct}%, #00E5C5 100%)`;
     document.getElementById('bar-med-lat').style.background =
-      `linear-gradient(to right, #a78bfa 0%, #a78bfa ${medPct}%, #4cd9a0 ${medPct}%, #4cd9a0 100%)`;
+      `linear-gradient(to right, #a78bfa 0%, #a78bfa ${medPct}%, #D4FF3D ${medPct}%, #D4FF3D 100%)`;
   }
 
   function updateZone(vals) {
@@ -1238,8 +1350,11 @@
   // A heel strike happens when the heel pressure suddenly jumps from low to
   // high. We detect rising edges past a threshold and use those as step
   // boundaries.
-  const HEEL_STRIKE_THRESHOLD = 1500;
-  const HEEL_QUIET_THRESHOLD  = 400;
+  // Step detection thresholds. Tuned low so hand-pressing the heel during a
+  // demo registers as a step. With real running data on a real prototype,
+  // these may need to be raised so noise doesn't trigger false steps.
+  const HEEL_STRIKE_THRESHOLD = 500;
+  const HEEL_QUIET_THRESHOLD  = 150;
 
   function detectSteps(samples) {
     // Returns an array of {startIdx, endIdx} for each detected step
@@ -1260,9 +1375,11 @@
         stepStart = i;
         inStep = true;
       }
-      // Foot leaves ground (all sensors quiet) — wait for next strike
+      // Foot leaves ground (heel + big toe both quiet) — wait for next strike.
+      // Originally this also checked ball sensors, but the prototype only has
+      // big toe + heel + midfoot, so we use only the sensors we have.
       else if (inStep && heelTotal < HEEL_QUIET_THRESHOLD) {
-        const allQuiet = samples[i].bigToe + samples[i].ballInner + samples[i].ballOuter < 300;
+        const allQuiet = samples[i].bigToe < 100;
         if (allQuiet) inStep = false;
       }
     }
@@ -1360,25 +1477,27 @@
       }
       contactTimes.push(liftIdx / SAMPLE_RATE_HZ);
 
-      // ── Per-region peaks (existing logic, kept for pronation analysis) ───
+      // ── Per-region peaks ─────────────────────────────────────────────────
+      // Prototype hardware only has: heel medial, heel lateral, midfoot, big toe.
+      // Ball-inner and ball-outer aren't installed, so they always read zero.
+      // We treat the big toe as our "forefoot" sensor and skip ball values.
       const heelMedialPeak  = Math.max(...slice.map(s => s.heelMedial));
       const heelLateralPeak = Math.max(...slice.map(s => s.heelLateral));
-      const ballInnerPeak   = Math.max(...slice.map(s => s.ballInner));
-      const ballOuterPeak   = Math.max(...slice.map(s => s.ballOuter));
       const bigToePeak      = Math.max(...slice.map(s => s.bigToe));
 
       const heelTotal     = heelMedialPeak + heelLateralPeak;
-      const forefootTotal = ballInnerPeak + ballOuterPeak + bigToePeak;
-      const medialTotal   = heelMedialPeak + ballInnerPeak;
-      const lateralTotal  = heelLateralPeak + ballOuterPeak;
+      const forefootTotal = bigToePeak;
 
       peakHeels.push(heelTotal);
       peakForefoots.push(forefootTotal);
       heelToForefoot.push(forefootTotal === 0 ? 0 : heelTotal / forefootTotal);
 
-      const lateralPlusMedial = lateralTotal + medialTotal;
-      if (lateralPlusMedial > 0) {
-        supinationIndex.push((lateralTotal - medialTotal) / lateralPlusMedial);
+      // Pronation/supination: with only heel medial + lateral, this reflects
+      // heel-pressure asymmetry, which is still clinically meaningful (clinicians
+      // often look at heel pronation specifically).
+      const heelSum = heelMedialPeak + heelLateralPeak;
+      if (heelSum > 0) {
+        supinationIndex.push((heelLateralPeak - heelMedialPeak) / heelSum);
       }
     }
 
@@ -1678,26 +1797,62 @@
     // Y-scale: impact in g's, capped sensibly
     const impactMax = Math.max(Math.ceil(Math.max(...impacts) + 0.5), 4);
 
-    // Compute a rolling cadence (steps per minute). Use a 20-second window and
-    // only sample points where the full window fits inside the recording.
-    // This avoids the spiky edge artifacts that happen near the start and end.
-    const cadenceWindow = 20;   // seconds — wider window = smoother line
+    // Compute a rolling cadence (steps per minute). Instead of counting integer
+    // steps in a window (which produces staircase artifacts), we average the
+    // *time gap between consecutive steps* over a sliding window. That gives a
+    // continuous, smoothly varying cadence value.
+    const cadenceWindow = 20;   // seconds
     const halfWindow    = cadenceWindow / 2;
     const cadencePoints = [];
     for (let i = 0; i < startTimes.length; i++) {
       const t = startTimes[i];
       // Only compute cadence for points where the full window fits in the data
       if (t < t0 + halfWindow || t > tEnd - halfWindow) continue;
-      const windowStart = t - halfWindow;
-      const windowEnd   = t + halfWindow;
-      const stepsInWindow = startTimes.filter(st => st >= windowStart && st <= windowEnd).length;
-      const spm = (stepsInWindow / cadenceWindow) * 60;
+      // Find the step indices that fall inside the window
+      let firstIdx = -1, lastIdx = -1;
+      for (let j = 0; j < startTimes.length; j++) {
+        if (startTimes[j] >= t - halfWindow && startTimes[j] <= t + halfWindow) {
+          if (firstIdx === -1) firstIdx = j;
+          lastIdx = j;
+        }
+      }
+      // Average step duration = total span / number of intervals
+      // (intervals = number_of_steps - 1, which is what defines a step rate)
+      const numIntervals = lastIdx - firstIdx;
+      if (numIntervals < 1) continue;
+      const span = startTimes[lastIdx] - startTimes[firstIdx];
+      const avgStepDur = span / numIntervals;   // seconds per step
+      const spm = avgStepDur > 0 ? 60 / avgStepDur : 0;
       cadencePoints.push({ t, spm });
     }
     // If the session is too short for any windowed point, fall back to overall cadence
     if (cadencePoints.length === 0 && startTimes.length > 1) {
       const overallSpm = (startTimes.length / totalT) * 60;
       cadencePoints.push({ t: t0, spm: overallSpm }, { t: tEnd, spm: overallSpm });
+    }
+
+    // ── Smoothing pass ──────────────────────────────────────────────────────
+    // Sample data is captured at 100Hz so step boundaries quantize to 10ms
+    // intervals. That introduces tiny step-to-step jitter (e.g. gaps of
+    // 0.370 / 0.380 / 0.390 s instead of a continuous distribution), which
+    // shows up in the rolling cadence as a staircase pattern.
+    // Smooth it out with a moving-average filter — wide enough to absorb the
+    // quantization but narrow enough to preserve the fatigue trend.
+    if (cadencePoints.length > 6) {
+      const smoothRadius = Math.max(5, Math.floor(cadencePoints.length / 30));
+      const smoothed = [];
+      for (let i = 0; i < cadencePoints.length; i++) {
+        let sum = 0, count = 0;
+        for (let k = Math.max(0, i - smoothRadius);
+             k <= Math.min(cadencePoints.length - 1, i + smoothRadius);
+             k++) {
+          sum += cadencePoints[k].spm;
+          count++;
+        }
+        smoothed.push({ t: cadencePoints[i].t, spm: sum / count });
+      }
+      cadencePoints.length = 0;
+      cadencePoints.push(...smoothed);
     }
     // Cadence axis: adaptive range that zooms into the data so changes are visible.
     // Find the actual min/max cadence in the session, pad with a margin, round to
@@ -1732,9 +1887,10 @@
       const x = xFor(startTimes[i]);
       const y = yForImpact(impacts[i]);
       const isHigh = impacts[i] > 3.0;
-      const color  = isHigh ? '#ff5f5f' : '#4fa3e0';
+      const color  = isHigh ? '#ff3b3b' : '#00E5C5';
       const r      = isHigh ? 3 : 2;
-      impactDots += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${color}" opacity="0.7" />`;
+      const op     = isHigh ? 0.95 : 0.7;
+      impactDots += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${color}" opacity="${op}" />`;
     }
 
     // Smooth cadence line
@@ -1802,10 +1958,10 @@
 
         <!-- 3g threshold line -->
         <line x1="${PAD_LEFT}" y1="${thresholdY}" x2="${W - PAD_RIGHT}" y2="${thresholdY}"
-              stroke="rgba(255,95,95,0.35)" stroke-width="1" stroke-dasharray="3,3" />
+              stroke="#ff3b3b" stroke-width="1.5" stroke-dasharray="4,4" opacity="0.85" />
         <text x="${W - PAD_RIGHT - 4}" y="${thresholdY - 4}"
-              fill="var(--red)" font-size="9" opacity="0.7"
-              font-family="Space Grotesk, sans-serif"
+              fill="#ff3b3b" font-size="9" opacity="1"
+              font-family="Space Grotesk, sans-serif" font-weight="600"
               text-anchor="end">3g HIGH-IMPACT</text>
 
         <!-- Cadence line (orange, secondary) -->
@@ -1822,173 +1978,45 @@
         ${xAxis}
 
         <!-- Axis titles -->
-        <text x="14" y="${PAD_TOP + plotH / 2}" fill="var(--blue)" font-size="9"
-              font-family="Space Grotesk, sans-serif" letter-spacing="1.5"
+        <text x="14" y="${PAD_TOP + plotH / 2}" fill="var(--blue)" font-size="10"
+              font-family="Space Grotesk, sans-serif" font-weight="600" letter-spacing="2"
               text-anchor="middle"
               transform="rotate(-90, 14, ${PAD_TOP + plotH / 2})">IMPACT (g)</text>
-        <text x="${W - 14}" y="${PAD_TOP + plotH / 2}" fill="var(--orange)" font-size="9"
-              font-family="Space Grotesk, sans-serif" letter-spacing="1.5"
+        <text x="${W - 14}" y="${PAD_TOP + plotH / 2}" fill="var(--orange)" font-size="10"
+              font-family="Space Grotesk, sans-serif" font-weight="600" letter-spacing="2"
               text-anchor="middle"
               transform="rotate(90, ${W - 14}, ${PAD_TOP + plotH / 2})">CADENCE (SPM)</text>
         <text x="${PAD_LEFT + plotW / 2}" y="${H - 6}"
-              fill="var(--text-muted)" font-size="9"
-              font-family="Space Grotesk, sans-serif" letter-spacing="1.5"
+              fill="var(--text-muted)" font-size="10"
+              font-family="Space Grotesk, sans-serif" font-weight="600" letter-spacing="2"
               text-anchor="middle">SESSION TIME (M:SS)</text>
 
-        <!-- Legend -->
+        <!-- Legend (centered above the plot area) -->
         <g font-family="Space Grotesk, sans-serif" font-size="11">
-          <circle cx="${PAD_LEFT + 8}"   cy="${PAD_TOP - 12}" r="3" fill="#4fa3e0" />
-          <text   x="${PAD_LEFT + 16}"  y="${PAD_TOP - 8}" fill="var(--text-main)">Normal impact</text>
-          <circle cx="${PAD_LEFT + 110}" cy="${PAD_TOP - 12}" r="3" fill="#ff5f5f" />
-          <text   x="${PAD_LEFT + 118}" y="${PAD_TOP - 8}" fill="var(--text-main)">High impact</text>
-          <line x1="${PAD_LEFT + 200}" y1="${PAD_TOP - 12}" x2="${PAD_LEFT + 212}" y2="${PAD_TOP - 12}"
-                stroke="#f6a04a" stroke-width="2" />
-          <text x="${PAD_LEFT + 218}" y="${PAD_TOP - 8}" fill="var(--text-main)">Cadence</text>
+          ${(() => {
+            // The legend's total width is roughly 280 pixels.
+            // Center it across the plot area between PAD_LEFT and W - PAD_RIGHT.
+            const legendWidth = 270;
+            const legendStart = PAD_LEFT + (plotW - legendWidth) / 2;
+            const cy = PAD_TOP - 12;
+            const ty = PAD_TOP - 8;
+            return `
+              <circle cx="${legendStart + 8}"   cy="${cy}" r="3" fill="#00E5C5" />
+              <text   x="${legendStart + 16}"  y="${ty}" fill="var(--text-main)">Normal impact</text>
+              <circle cx="${legendStart + 110}" cy="${cy}" r="3" fill="#ff3b3b" />
+              <text   x="${legendStart + 118}" y="${ty}" fill="var(--text-main)">High impact</text>
+              <line x1="${legendStart + 200}"  y1="${cy}" x2="${legendStart + 212}" y2="${cy}"
+                    stroke="#f6a04a" stroke-width="2" />
+              <text   x="${legendStart + 218}" y="${ty}" fill="var(--text-main)">Cadence</text>
+            `;
+          })()}
         </g>
       </svg>
     `;
   }
 
-  // ── Pressure-over-time line chart ──────────────────────────────────────────
-  // ── Single-step pressure profile ───────────────────────────────────────────
-  // Shows how pressure rolls across the foot during one averaged step.
-  // Heel sensors fire first, then midfoot, then forefoot, then toe.
-  // A clean rolling pattern means smooth weight transfer.
-  function renderStepProfile(samples, steps) {
-    const W = 720, H = 280;
-    const PAD_LEFT = 50, PAD_RIGHT = 16, PAD_TOP = 30, PAD_BOTTOM = 50;
-    const plotW = W - PAD_LEFT - PAD_RIGHT;
-    const plotH = H - PAD_TOP - PAD_BOTTOM;
-    const RESAMPLE_LEN = 50;   // each step gets resampled to this many points
-
-    // Resample every step to the same length and average them sensor-by-sensor
-    const sensorIds = ['heelMedial', 'heelLateral', 'midfoot', 'ballInner', 'ballOuter', 'bigToe'];
-    const sums      = {};
-    sensorIds.forEach(id => sums[id] = new Array(RESAMPLE_LEN).fill(0));
-    let validSteps = 0;
-
-    for (const step of steps) {
-      const len = step.endIdx - step.startIdx + 1;
-      if (len < 10) continue;
-      validSteps++;
-      for (let i = 0; i < RESAMPLE_LEN; i++) {
-        const idx = Math.round((i / (RESAMPLE_LEN - 1)) * (len - 1));
-        const s = samples[step.startIdx + idx];
-        for (const id of sensorIds) sums[id][i] += s[id];
-      }
-    }
-    if (validSteps === 0) return '<div style="color: var(--text-dim); padding: 20px;">Not enough valid steps to build a profile.</div>';
-
-    const avg = {};
-    sensorIds.forEach(id => avg[id] = sums[id].map(v => v / validSteps));
-
-    // Y-scale: clean round number above the global max
-    const globalMax = Math.max(...sensorIds.flatMap(id => avg[id]), 1);
-    const yMaxClean = Math.ceil(globalMax / 500) * 500;
-
-    const xFor = i   => PAD_LEFT + (i / (RESAMPLE_LEN - 1)) * plotW;
-    const yFor = val => PAD_TOP + plotH - (val / yMaxClean) * plotH;
-
-    // Smooth curve generator (catmull-rom-ish via cubic bezier)
-    function smoothPath(series) {
-      const pts = series.map((v, i) => [xFor(i), yFor(v)]);
-      let d = `M ${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)} `;
-      for (let i = 0; i < pts.length - 1; i++) {
-        const p0 = pts[i - 1] || pts[i];
-        const p1 = pts[i];
-        const p2 = pts[i + 1];
-        const p3 = pts[i + 2] || pts[i + 1];
-        const cp1x = p1[0] + (p2[0] - p0[0]) / 6;
-        const cp1y = p1[1] + (p2[1] - p0[1]) / 6;
-        const cp2x = p2[0] - (p3[0] - p1[0]) / 6;
-        const cp2y = p2[1] - (p3[1] - p1[1]) / 6;
-        d += `C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2[0].toFixed(1)} ${p2[1].toFixed(1)} `;
-      }
-      return d;
-    }
-
-    // Sensor color palette: warm colors for heel (early), cool for forefoot (late)
-    const sensorMeta = [
-      { id: 'heelMedial',  label: 'Heel medial',  color: '#ff5f5f' },
-      { id: 'heelLateral', label: 'Heel lateral', color: '#f6a04a' },
-      { id: 'midfoot',     label: 'Midfoot',      color: '#ffeb3b' },
-      { id: 'ballInner',   label: 'Ball inner',   color: '#4cd9a0' },
-      { id: 'ballOuter',   label: 'Ball outer',   color: '#4fa3e0' },
-      { id: 'bigToe',      label: 'Big toe',      color: '#a78bfa' },
-    ];
-
-    // Y gridlines + tick labels
-    const yTicks = [0, yMaxClean * 0.25, yMaxClean * 0.5, yMaxClean * 0.75, yMaxClean];
-    let gridlines = '', yLabels = '';
-    for (const t of yTicks) {
-      const y = yFor(t);
-      gridlines += `<line x1="${PAD_LEFT}" y1="${y}" x2="${W - PAD_RIGHT}" y2="${y}"
-                          stroke="rgba(255,255,255,0.06)" stroke-width="1" />`;
-      yLabels += `<text x="${PAD_LEFT - 8}" y="${y + 3}"
-                         fill="var(--text-muted)" font-size="10"
-                         font-family="Space Grotesk, sans-serif"
-                         text-anchor="end">${Math.round(t)}</text>`;
-    }
-
-    // X-axis labels: phases of a step
-    const phaseLabels = [
-      { pct: 0,   label: 'Heel strike' },
-      { pct: 25,  label: 'Midstance' },
-      { pct: 55,  label: 'Push-off' },
-      { pct: 100, label: 'Toe-off' },
-    ];
-    let xAxis = '';
-    for (const p of phaseLabels) {
-      const x = PAD_LEFT + (p.pct / 100) * plotW;
-      xAxis += `<line x1="${x}" y1="${PAD_TOP + plotH}" x2="${x}" y2="${PAD_TOP + plotH + 4}"
-                       stroke="rgba(255,255,255,0.2)" />`;
-      xAxis += `<text x="${x}" y="${PAD_TOP + plotH + 16}"
-                       fill="var(--text-muted)" font-size="9"
-                       font-family="Space Grotesk, sans-serif" letter-spacing="1"
-                       text-anchor="middle">${p.label.toUpperCase()}</text>`;
-    }
-
-    // Draw each sensor's curve
-    let curves = '';
-    for (const m of sensorMeta) {
-      curves += `<path d="${smoothPath(avg[m.id])}"
-                       fill="none" stroke="${m.color}" stroke-width="2"
-                       stroke-linecap="round" stroke-linejoin="round" opacity="0.9" />`;
-    }
-
-    // Legend (3 columns x 2 rows underneath the chart)
-    let legend = '';
-    sensorMeta.forEach((m, i) => {
-      const col = i % 3;
-      const row = Math.floor(i / 3);
-      const lx  = PAD_LEFT + col * 130;
-      const ly  = H - 14 + row * 12;
-      legend += `<line x1="${lx}" y1="${ly - 3}" x2="${lx + 14}" y2="${ly - 3}"
-                       stroke="${m.color}" stroke-width="2" />`;
-      legend += `<text x="${lx + 18}" y="${ly}"
-                       fill="var(--text-dim)" font-size="10"
-                       font-family="Space Grotesk, sans-serif">${m.label}</text>`;
-    });
-
-    return `
-      <svg viewBox="0 0 ${W} ${H + 18}" width="100%" style="display:block;">
-        <text x="14" y="${PAD_TOP + plotH / 2}" fill="var(--text-muted)" font-size="9"
-              font-family="Space Grotesk, sans-serif" letter-spacing="1.5"
-              text-anchor="middle"
-              transform="rotate(-90, 14, ${PAD_TOP + plotH / 2})">PRESSURE (sensor units)</text>
-        ${gridlines}
-        ${curves}
-        <line x1="${PAD_LEFT}" y1="${PAD_TOP + plotH}" x2="${W - PAD_RIGHT}" y2="${PAD_TOP + plotH}"
-              stroke="rgba(255,255,255,0.18)" stroke-width="1" />
-        ${yLabels}
-        ${xAxis}
-        ${legend}
-      </svg>
-    `;
-  }
 
   // ── Wire up the button + modal ─────────────────────────────────────────────
-  const analyzeBtn   = document.getElementById('analyze-btn');
   const modalBackdrop = document.getElementById('modal-backdrop');
   const modalBody     = document.getElementById('modal-body');
   const closeModalBtn = document.getElementById('close-modal-btn');
@@ -2112,10 +2140,6 @@
     modalBody.innerHTML = `
       ${windowSelectorHtml}
 
-      <div class="modal-sub">
-        Session: ${stepDescriptor.toLowerCase()} over ${sessionLabel}
-      </div>
-
       <div class="modal-summary">
         <div class="modal-summary-title">Overall</div>
         ${summaryText}
@@ -2134,26 +2158,52 @@
       </div>
 
       <div class="modal-section">
-        <div class="modal-section-title">Single-Step Profile</div>
-        <div class="chart-help">
-          The average pressure pattern across all your steps. Each colored line is one sensor. In a healthy step, weight rolls smoothly from heel to forefoot to toe, so the lines peak in order: <strong style="color: #ff5f5f;">heel</strong> first, then <strong style="color: #ffeb3b;">midfoot</strong>, then <strong style="color: #4cd9a0;">ball</strong>, then <strong style="color: #a78bfa;">toe</strong>.
-        </div>
-        ${renderStepProfile(stats._samples, stats._steps)}
-      </div>
-
-      <div class="modal-section">
         <div class="modal-section-title">Technical Stats</div>
-        <div class="stat-row"><span class="stat-label">Session duration</span>          <span class="stat-value">${sessionLabel}</span></div>
-        <div class="stat-row"><span class="stat-label">Cadence</span>                   <span class="stat-value">${stats.cadence.toFixed(1)} SPM</span></div>
-        <div class="stat-row"><span class="stat-label">Average step duration</span>     <span class="stat-value">${(stats.avgStepDuration * 1000).toFixed(0)} ms</span></div>
-        <div class="stat-row"><span class="stat-label">Average ground contact</span>    <span class="stat-value">${(stats.avgContactTime * 1000).toFixed(0)} ms</span></div>
-        <div class="stat-row"><span class="stat-label">Average peak impact</span>       <span class="stat-value">${stats.avgPeakImpact.toFixed(2)}g</span></div>
-        <div class="stat-row"><span class="stat-label">Maximum peak impact</span>       <span class="stat-value">${stats.maxPeakImpact.toFixed(2)}g</span></div>
-        <div class="stat-row"><span class="stat-label">High-impact events (>3g)</span>  <span class="stat-value">${stats.highImpactCount}</span></div>
-        <div class="stat-row"><span class="stat-label">Average loading rate</span>      <span class="stat-value">${stats.avgLoadingRate.toFixed(1)} g/s</span></div>
-        <div class="stat-row"><span class="stat-label">Foot strike pattern</span>       <span class="stat-value">${stats.footStrike}</span></div>
-        <div class="stat-row"><span class="stat-label">Heel / forefoot ratio</span>     <span class="stat-value">${stats.avgHeelForefootRatio.toFixed(2)}</span></div>
-        <div class="stat-row"><span class="stat-label">Pronation index</span>           <span class="stat-value">${stats.avgSupination.toFixed(3)}</span></div>
+        <div class="stat-row header">
+          <span>Metric</span>
+          <span>Your value</span>
+          <span>Healthy range</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Session duration</span>
+          <span class="stat-value">${sessionLabel}</span>
+          <span class="stat-range">—</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Cadence</span>
+          <span class="stat-value${(stats.cadence < 170 || stats.cadence > 190) ? ' stat-value-bad' : ''}">${stats.cadence.toFixed(1)} SPM</span>
+          <span class="stat-range">170 – 190 SPM</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Average ground contact</span>
+          <span class="stat-value${((stats.avgContactTime * 1000) < 200 || (stats.avgContactTime * 1000) > 300) ? ' stat-value-bad' : ''}">${(stats.avgContactTime * 1000).toFixed(0)} ms</span>
+          <span class="stat-range">200 – 300 ms</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Average peak impact</span>
+          <span class="stat-value${(stats.avgPeakImpact < 1.5 || stats.avgPeakImpact > 3.0) ? ' stat-value-bad' : ''}">${stats.avgPeakImpact.toFixed(2)}g</span>
+          <span class="stat-range">1.5 – 3.0g</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Maximum peak impact</span>
+          <span class="stat-value${stats.maxPeakImpact > 5 ? ' stat-value-bad' : ''}">${stats.maxPeakImpact.toFixed(2)}g</span>
+          <span class="stat-range">Below 5g</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">High-impact events (>3g)</span>
+          <span class="stat-value${stats.highImpactCount > 10 ? ' stat-value-bad' : ''}">${stats.highImpactCount}</span>
+          <span class="stat-range">Fewer is better</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Average loading rate</span>
+          <span class="stat-value${stats.avgLoadingRate > 50 ? ' stat-value-bad' : ''}">${stats.avgLoadingRate.toFixed(1)} g/s</span>
+          <span class="stat-range">Below 50 g/s</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Foot strike pattern</span>
+          <span class="stat-value${stats.footStrike !== 'Midfoot strike' ? ' stat-value-bad' : ''}">${stats.footStrike}</span>
+          <span class="stat-range">${stats.footStrike === 'Midfoot strike' ? 'Preferred' : 'Midfoot strike preferred'}</span>
+        </div>
       </div>
 
       <div class="modal-disclaimer">
@@ -2238,22 +2288,33 @@
 
         <h2 style="font-size: 14px; color: #1a4f7a; border-bottom: 1px solid #1a4f7a; padding-bottom: 4px; margin-top: 22px;">TECHNICAL STATS</h2>
         <table style="width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 8px;">
+          <tr style="background: #f5f5f5;">
+            <th style="padding: 6px 8px; text-align: left; font-size: 9px; letter-spacing: 1px; color: #666; text-transform: uppercase; border-bottom: 1px solid #ddd;">Metric</th>
+            <th style="padding: 6px 8px; text-align: right; font-size: 9px; letter-spacing: 1px; color: #666; text-transform: uppercase; border-bottom: 1px solid #ddd;">Your value</th>
+            <th style="padding: 6px 8px; text-align: right; font-size: 9px; letter-spacing: 1px; color: #666; text-transform: uppercase; border-bottom: 1px solid #ddd;">Healthy range</th>
+          </tr>
           ${[
-            ['Session duration', sessionLabel],
-            ['Cadence', s.cadence.toFixed(1) + ' SPM'],
-            ['Average step duration', (s.avgStepDuration * 1000).toFixed(0) + ' ms'],
-            ['Average ground contact', (s.avgContactTime * 1000).toFixed(0) + ' ms'],
-            ['Average peak impact', s.avgPeakImpact.toFixed(2) + 'g'],
-            ['Maximum peak impact', s.maxPeakImpact.toFixed(2) + 'g'],
-            ['High-impact events (>3g)', s.highImpactCount],
-            ['Average loading rate', s.avgLoadingRate.toFixed(1) + ' g/s'],
-            ['Foot strike pattern', s.footStrike],
-            ['Heel / forefoot ratio', s.avgHeelForefootRatio.toFixed(2)],
-            ['Pronation index', s.avgSupination.toFixed(3)],
-          ].map(([k, val]) => `
+            ['Session duration', sessionLabel, '—', false],
+            ['Cadence', s.cadence.toFixed(1) + ' SPM', '170 – 190 SPM',
+              s.cadence < 170 || s.cadence > 190],
+            ['Average ground contact', (s.avgContactTime * 1000).toFixed(0) + ' ms', '200 – 300 ms',
+              (s.avgContactTime * 1000) < 200 || (s.avgContactTime * 1000) > 300],
+            ['Average peak impact', s.avgPeakImpact.toFixed(2) + 'g', '1.5 – 3.0g',
+              s.avgPeakImpact < 1.5 || s.avgPeakImpact > 3.0],
+            ['Maximum peak impact', s.maxPeakImpact.toFixed(2) + 'g', 'Below 5g',
+              s.maxPeakImpact > 5],
+            ['High-impact events (>3g)', s.highImpactCount, 'Fewer is better',
+              s.highImpactCount > 10],
+            ['Average loading rate', s.avgLoadingRate.toFixed(1) + ' g/s', 'Below 50 g/s',
+              s.avgLoadingRate > 50],
+            ['Foot strike pattern', s.footStrike,
+              s.footStrike === 'Midfoot strike' ? 'Preferred' : 'Midfoot strike preferred',
+              s.footStrike !== 'Midfoot strike'],
+          ].map(([k, val, range, bad]) => `
             <tr>
               <td style="padding: 5px 8px; border-bottom: 1px solid #eee; color: #666;">${k}</td>
-              <td style="padding: 5px 8px; border-bottom: 1px solid #eee; text-align: right; font-weight: 500; color: #222;">${val}</td>
+              <td style="padding: 5px 8px; border-bottom: 1px solid #eee; text-align: right; font-weight: ${bad ? '700' : '500'}; color: ${bad ? '#c92a2a' : '#222'};">${val}</td>
+              <td style="padding: 5px 8px; border-bottom: 1px solid #eee; text-align: right; color: #888; font-size: 10px;">${range}</td>
             </tr>
           `).join('')}
         </table>
@@ -2371,7 +2432,12 @@
     SAMPLE_BUFFER.length = 0;
 
     let stepStartT     = tStart;
-    let currentStepDur = 60 / baseCadenceSpm;
+    // Each step's duration is locked in when the step starts. We compute it
+    // from the current cadence (which slowly drifts with fatigue) plus a
+    // single random jitter sample. Recomputing this every sample causes the
+    // cadence chart to plateau-jump because random noise leaks into the
+    // step-boundary check.
+    let currentStepDur = (60 / baseCadenceSpm) * (1 + (Math.random() - 0.5) * cadenceJitter);
     let currentImpact  = baseImpactPeak;
     let currentSupination = supination;
 
@@ -2379,21 +2445,19 @@
       const tAbs    = tStart + i / SAMPLE_RATE_HZ;
       const progress = (tAbs - tStart) / durationS;   // 0 to 1 across session
 
-      // Apply fatigue progression: as session continues, cadence drops and impact grows
-      const fatigueFactor = fatigueProgression * progress;
-      const stepDurNow = (60 / (baseCadenceSpm * (1 - fatigueFactor * 0.25))) *
-                        (1 + (Math.random() - 0.5) * cadenceJitter);
-      const impactNow  = baseImpactPeak * (1 + fatigueFactor * 0.40);
-      const supinNow   = supination + fatigueFactor * 0.10;
-
-      // Move to next step boundary
-      if (tAbs - stepStartT > stepDurNow) {
-        stepStartT += stepDurNow;
-        currentImpact     = impactNow + (Math.random() - 0.5) * 0.3;
-        currentSupination = supinNow;
+      // Move to next step boundary using the locked-in step duration
+      if (tAbs - stepStartT > currentStepDur) {
+        stepStartT += currentStepDur;
+        // Recompute the next step's duration based on the current fatigue level
+        const fatigueFactor = fatigueProgression * progress;
+        currentStepDur = (60 / (baseCadenceSpm * (1 - fatigueFactor * 0.25))) *
+                         (1 + (Math.random() - 0.5) * cadenceJitter);
+        currentImpact     = baseImpactPeak * (1 + fatigueFactor * 0.40)
+                            + (Math.random() - 0.5) * 0.3;
+        currentSupination = supination + fatigueFactor * 0.10;
       }
 
-      const tInStep = (tAbs - stepStartT) / stepDurNow;
+      const tInStep = (tAbs - stepStartT) / currentStepDur;
       const orient  = generateSyntheticOrientation(tInStep, currentImpact);
       const fsrs    = generateSyntheticStep(tInStep, currentSupination);
 
@@ -2439,6 +2503,7 @@
 
     loadDemoData(profile);
     demoBtn.textContent = `DEMO: ${profile.replace('_', ' ').toUpperCase()}`;
+    // Note: text returns to "DEMO ANALYSIS" if user refreshes; the demo is one-shot per click
 
     // Open the analysis modal automatically so the user immediately sees the result
     setTimeout(() => {
@@ -2446,8 +2511,6 @@
       demoBtn.disabled = false;
     }, 50);
   });
-
-  analyzeBtn.addEventListener('click',    () => openModal(analyzeBuffer()));
 
   // Window selector lives inside the modal and gets rebuilt on every render,
   // so use event delegation on the modal body to catch clicks on the buttons.
@@ -2467,4 +2530,3 @@
 
 </body>
 </html>
-
